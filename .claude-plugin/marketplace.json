@@ -180,7 +180,7 @@
       "name": "video",
       "source": "./plugins/video",
       "description": "Vídeo-resumo animado e narrado de uma entrega a partir de um roteiro JSON: cenas sincronizadas com a fala, transições, trilha e efeitos.",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "category": "productivity"
     },
     {
