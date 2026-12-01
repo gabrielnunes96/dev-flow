@@ -225,7 +225,7 @@ Tudo o que é específico de um projeto fica em `.claude/projeto.json` ([schema]
 | `servico`, `validacao` | Subir a aplicação, token, URL, dados de teste, casos obrigatórios, máscaras | validador, scripts |
 | `ci` | Provedor (`azure-pipelines`, `github-actions`, `gitlab-ci`), arquivos e ambientes | técnica, entregar, pr |
 | `infra` | Nuvem, onde roda (kubernetes, compose, app-service…), pasta de IaC, registro, observabilidade | técnica, arquiteto, segurança |
-| `git` | Branch base, formato do commit, coautor, push humano | task, pr, guard |
+| `git` | Branch base, formato do commit, coautor, push humano ou permitido | task, pr, guard |
 | `protecao` | Textos/diretórios proibidos, arquivos gerados, segredos | guard (bloqueio real) |
 | `pare_e_pergunte` | Situações do projeto em que o ciclo para | task |
 | `design` | Tokens, design system, plataformas, referências | design |
@@ -235,7 +235,7 @@ Valide sempre que mudar: `python -I <scripts>/perfil.py validar` (o hook de iní
 
 ## Regras fixas (garantidas por hook, não por memória)
 
-- **Push, merge, deploy em produção e `terraform apply` são seus.** O guard bloqueia `git push` quando `git.push = humano`.
+- **Push, merge, deploy em produção e `terraform apply` são seus.** O guard bloqueia `git push` quando `git.push = humano`. Com `git.push = permitido` (ex.: bots que abrem o PR sozinhos), o agente envia a branch da demanda, mas o guard continua bloqueando push forçado (`-f`, `--force*`, `+refspec`, `--mirror`, `--all`) e qualquer push que atualize ou apague `git.branch_base`.
 - Commit **só com o seu "pode commitar"**, uma tarefa por vez.
 - Diretórios proibidos, arquivos gerados e arquivos de segredo declarados em `protecao` não são lidos nem editados.
 - Commit com JWT, chave privada, chave AWS ou token do GitHub nas linhas adicionadas é bloqueado sempre.

@@ -15,7 +15,8 @@ argument-hint: "[slug da demanda]"
 - `{docs}/{slug}/pr.md` pelo modelo `../../templates/pr.md`: dados de `tarefas.json`, dos cards e da funcional (impacto em consumidores). Sem segredos, tokens ou dados de cartão.
 - Título: o da demanda, sem prefixo.
 
-## 3. Abrir (só depois do push do usuário)
-- O push é do usuário (`git.push = humano`). Se a branch ainda não está no remoto, entregar `pr.md` e o comando de push para ele rodar.
+## 3. Abrir (depois do push)
+- `git.push = humano` (padrão): o push é do usuário. Se a branch ainda não está no remoto, entregar `pr.md` e o comando de push para ele rodar.
+- `git.push = permitido`: enviar só a branch da demanda (`git push -u origin <branch>`), nunca forçado nem para `git.branch_base` (o guard bloqueia).
 - Com a branch no remoto e Azure DevOps: `az repos pr create --source-branch <branch> --target-branch {git.branch_base} --title ... --description @pr.md --work-items <wis>` (confirmar com o usuário antes: é ação visível para o time). GitHub: `gh pr create`.
 - Depois de aberto: acompanhar a pipeline com a skill do `ci.provedor` (`azure-pipelines:pipeline`, `github-actions:actions` ou `gitlab-ci:gitlab`) — ler o status, diagnosticar falha —, sem habilitar auto-merge. GitLab: `glab mr create`.
