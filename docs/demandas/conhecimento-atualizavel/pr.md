@@ -11,7 +11,7 @@ Evita que as skills e os especialistas do dev-flow fiquem defasados conforme lin
 | T2 | Bloco "Conhecimento atual (projeto primeiro)" em todos os especialistas do `fluxo` e no `designer` e no `analista-de-logs`; as 13 skills de stack apontam para o `atual.md` e para o procedimento; exemplos de versão na skill Docker ficaram neutros; `aprender` leva aprendizado de stack ao `atual.md` por PR. | `31ef895` |
 | T5 | Suíte de comportamento `plugins/fluxo/evals/` (revisor ×2, segurança, arquiteto, testador) no formato do `claude plugin eval` e executor host-agnóstico `scripts/avaliar_agentes.py --comando "<cli>" [--juiz "<cli>"]`. | `f85a386` |
 | T6 | Revisão periódica: skill de manutenção `.claude/skills/atualizar-conhecimento` (termina em branch + `pr.md`, nunca merge/push), `azure-pipelines-conhecimento.yml` e `.github/workflows/conhecimento.yml` mensais (o do GitHub abre/atualiza uma issue quando há achados), e `--verificar --max-dias 0` + `sincronizar_hosts --check` como passos separados no CI de PR. | `56cde69` |
-| T7 | README (seção "Conhecimento sempre atual" e perfil), manual (seção "Conhecimento atual"), CLAUDE.md, guia de nova stack; versões: `fluxo` 0.4.0, stacks 0.2.0, `design` 0.1.1, `logs` 0.1.9, catálogo 0.4.0; manifestos do Cursor sincronizados. | (último commit da branch) |
+| T7 | README (seção "Conhecimento sempre atual" e perfil), manual (seção "Conhecimento atual"), CLAUDE.md, guia de nova stack; versões: `fluxo` 0.4.0, stacks 0.2.0, `design` 0.1.1, `logs` 0.1.9, catálogo 0.4.0; manifestos do Cursor sincronizados. | `7c11a64`, `6f8a0ff` |
 
 ### Impacto em consumidores
 - Nada quebra: o campo `conhecimento` do perfil é opcional (ausente = `sugerir`).
@@ -21,7 +21,7 @@ Evita que as skills e os especialistas do dev-flow fiquem defasados conforme lin
 - Testes: 121 passando (`python -m unittest discover -s tests`), incluindo os critérios CA-1 a CA-12.
 - `claude plugin validate . --strict` e de cada plugin: ok. `sincronizar_hosts.py --check`: ok.
 - Levantamento real contra a endoflife.date: tabelas geradas; achados reais corrigidos; segunda execução sem achados.
-- Suíte de comportamento contra um modelo real: **não executada aqui** (o `claude -p` deste ambiente não está autenticado). Rodar: `python -I scripts/avaliar_agentes.py --comando "claude -p" --juiz "claude -p"` ou `claude plugin eval plugins/fluxo`.
+- Suíte de comportamento contra um modelo real (`python -I scripts/avaliar_agentes.py --comando "claude -p" --juiz "claude -p"`): **5/5 casos OK** (revisor ×2, segurança, arquiteto, testador), com verificações regex e juiz.
 
 ### Pendências e decisões
 - Aprovações de funcional, técnica e plano delegadas pelo usuário nesta sessão.

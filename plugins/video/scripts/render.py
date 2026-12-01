@@ -30,8 +30,20 @@ X = 140
 WHITE, MUTED = (255, 255, 255), (160, 178, 204)
 GREEN, RED, AMBER, BLUE = (62, 207, 130), (235, 87, 87), (250, 190, 70), (70, 140, 230)
 TEMA = {"fundo_claro": (26, 52, 94), "fundo_escuro": (5, 13, 28), "destaque": (245, 140, 40)}
-FONTES = {"black": "C:/Windows/Fonts/seguibl.ttf", "bold": "C:/Windows/Fonts/segoeuib.ttf", "reg": "C:/Windows/Fonts/segoeui.ttf",
-          "mono": "C:/Windows/Fonts/consola.ttf", "monob": "C:/Windows/Fonts/consolab.ttf"}
+# Primeira fonte existente de cada lista: Windows, depois Linux (Noto/DejaVu) e macOS.
+_LX, _MAC = "/usr/share/fonts/truetype", "/System/Library/Fonts/Supplemental"
+FONTES = {
+    "black": ["C:/Windows/Fonts/seguibl.ttf", f"{_LX}/noto/NotoSans-Black.ttf", f"{_LX}/noto/NotoSans-ExtraBold.ttf",
+              f"{_LX}/noto/NotoSans-Bold.ttf", f"{_LX}/dejavu/DejaVuSans-Bold.ttf", f"{_MAC}/Arial Black.ttf"],
+    "bold": ["C:/Windows/Fonts/segoeuib.ttf", f"{_LX}/noto/NotoSans-Bold.ttf", f"{_LX}/dejavu/DejaVuSans-Bold.ttf",
+             f"{_MAC}/Arial Bold.ttf"],
+    "reg": ["C:/Windows/Fonts/segoeui.ttf", f"{_LX}/noto/NotoSans-Regular.ttf", f"{_LX}/dejavu/DejaVuSans.ttf",
+            f"{_MAC}/Arial.ttf"],
+    "mono": ["C:/Windows/Fonts/consola.ttf", f"{_LX}/noto/NotoSansMono-Regular.ttf", f"{_LX}/dejavu/DejaVuSansMono.ttf",
+             f"{_MAC}/Courier New.ttf"],
+    "monob": ["C:/Windows/Fonts/consolab.ttf", f"{_LX}/noto/NotoSansMono-Bold.ttf", f"{_LX}/dejavu/DejaVuSansMono-Bold.ttf",
+              f"{_MAC}/Courier New Bold.ttf"],
+}
 
 
 def cor(nome):
@@ -40,9 +52,7 @@ def cor(nome):
 
 @lru_cache(None)
 def fnt(k, s):
-    p = FONTES[k]
-    if not os.path.exists(p):
-        p = FONTES["bold"] if os.path.exists(FONTES["bold"]) else None
+    p = next((x for x in FONTES[k] + FONTES["bold"] if os.path.exists(x)), None)
     return ImageFont.truetype(p, s) if p else ImageFont.load_default(s)
 
 
