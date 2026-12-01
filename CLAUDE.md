@@ -12,6 +12,7 @@ Este repositório é o marketplace `dev-flow`: plugins do Claude Code com o flux
 - `tests/`: unittest dos scripts, hooks e da consistência do marketplace (`test_marketplace.py`, `test_portabilidade.py`).
 - `docs/manual/index.html`: manual navegável (abre direto no navegador); atualizar junto com o README ao mudar skills, agentes ou plugins.
 - `exemplos/`: perfis reais; o teste valida todos.
+- `docs/orca/bots.md`: configuração dos bots e automações do Orca (não sincroniza entre máquinas); atualizar ao mudar um bot.
 
 ## Convenções
 - Tudo em pt-BR. Skills: frontmatter `name`, `description` (o que faz + quando usar), `argument-hint` quando recebe argumento.
