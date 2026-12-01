@@ -29,7 +29,7 @@
   "git": {
     "branch_base": "main",
     "commit_por_task": true,
-    "push": "humano",
+    "push": "permitido",
     "formato_commit": "{mensagem} ({id})",
     "coautor": "Claude Opus 5.5 <noreply@anthropic.com>"
   },

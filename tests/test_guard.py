@@ -77,6 +77,56 @@ class GuardTests(unittest.TestCase):
             self.libera(chamada("Bash", command='echo "nunca rode git push aqui"'), raiz)
             self.libera(chamada("Bash", command="git push"), raiz, perfil={**PERFIL, "git": {"push": "permitido"}})
 
+    def test_push_permitido_ainda_trava_forca_e_branch_base(self):
+        perfil = {**PERFIL, "git": {"push": "permitido", "branch_base": "main"}}
+        na = lambda branch: (lambda _pasta: branch)  # noqa: E731
+        with ProjetoTemporario(PERFIL) as raiz:
+            def bloqueia(cmd, branch="demanda/12-pdf"):
+                with self.assertRaises(guard.Bloqueio) as ctx:
+                    guard.verificar(chamada("Bash", command=cmd), raiz, perfil, obter_diff=lambda _: "", obter_branch=na(branch))
+                return str(ctx.exception)
+
+            def libera(cmd, branch="demanda/12-pdf"):
+                guard.verificar(chamada("Bash", command=cmd), raiz, perfil, obter_diff=lambda _: "", obter_branch=na(branch))
+
+            libera("git push -u origin demanda/12-pdf")
+            libera("git push")
+            libera("git push origin HEAD")
+            libera("cd ../wt-12 && git push -u origin HEAD")
+            libera("git push origin --delete demanda/12-pdf")
+            libera("git push -o ci.skip origin demanda/12-pdf")
+            libera('echo "git push --force origin main"')
+            self.assertIn("forçado", bloqueia("git push --force origin demanda/12-pdf"))
+            bloqueia("git push -f")
+            bloqueia("git push --force-with-lease")
+            bloqueia("git push origin +demanda/12-pdf")
+            bloqueia("git push --all origin")
+            bloqueia("git push --mirror")
+            self.assertIn("branch base", bloqueia("git push origin main"))
+            bloqueia("git push origin HEAD:main")
+            bloqueia("git push origin demanda/12-pdf:refs/heads/main")
+            bloqueia("git -C ../outro push origin main")
+            self.assertIn("apagar", bloqueia("git push origin --delete main"))
+            bloqueia("git push origin :main")
+            bloqueia("git push", branch="main")
+            bloqueia("git status && git push -u origin HEAD", branch="main")
+        with ProjetoTemporario(PERFIL) as raiz:
+            perfil_master = {**PERFIL, "git": {"push": "permitido", "branch_base": "master"}}
+            guard.verificar(chamada("Bash", command="git push origin main"), raiz, perfil_master, obter_diff=lambda _: "", obter_branch=na("x"))
+            with self.assertRaises(guard.Bloqueio):
+                guard.verificar(chamada("Bash", command="git push origin master"), raiz, perfil_master, obter_diff=lambda _: "", obter_branch=na("x"))
+
+    def test_push_permitido_usa_a_branch_da_pasta_do_comando(self):
+        vistas = []
+        perfil = {**PERFIL, "git": {"push": "permitido"}}
+        with ProjetoTemporario(PERFIL) as raiz:
+            guard.verificar({**chamada("Bash", command="cd wt && git push"), "cwd": raiz}, raiz, perfil,
+                            obter_diff=lambda _: "", obter_branch=lambda p: vistas.append(p) or "feat")
+            guard.verificar(chamada("Bash", command="git -C outra push"), raiz, perfil,
+                            obter_diff=lambda _: "", obter_branch=lambda p: vistas.append(p) or "feat")
+        self.assertEqual(os.path.normpath(vistas[0]), os.path.normpath(os.path.join(raiz, "wt")))
+        self.assertEqual(os.path.normpath(vistas[1]), os.path.normpath(os.path.join(raiz, "outra")))
+
     def test_consulta_a_mcp_com_segredo_e_bloqueada(self):  # modelo-e-documentacao, segurança M1
         with ProjetoTemporario(PERFIL) as raiz:
             msg = self.bloqueia(chamada("mcp__context7__query-docs", libraryId="/x/y", query=f"por que falha com Bearer {JWT}"), raiz)

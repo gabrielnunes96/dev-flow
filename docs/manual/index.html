@@ -527,7 +527,7 @@ footer.end { color: var(--muted); font-size: .85rem; padding-top: 30px; }
             <tr><td><code>validacao</code></td><td>Como provar no ambiente: http, sql, navegador, comando</td><td><code>{"tipo": "http", "base_url": "…"}</code></td></tr>
             <tr><td><code>ci</code></td><td>Provedor, arquivos de pipeline, ambientes em ordem</td><td><code>{"provedor": "github-actions", "ambientes": ["dev","prd"]}</code></td></tr>
             <tr><td><code>infra</code></td><td>Nuvem, onde roda, pasta de IaC, registro, observabilidade</td><td><code>{"nuvem": "aws", "execucao": ["kubernetes"]}</code></td></tr>
-            <tr><td><code>git</code></td><td>Branch base, formato do commit, coautor, push humano</td><td><code>{"push": "humano"}</code></td></tr>
+            <tr><td><code>git</code></td><td>Branch base, formato do commit, coautor, push humano ou permitido</td><td><code>{"push": "humano"}</code></td></tr>
             <tr><td><code>protecao</code></td><td>O que o guard bloqueia de verdade</td><td><code>{"diretorios_proibidos": ["legado/"]}</code></td></tr>
             <tr><td><code>pare_e_pergunte</code></td><td>Situações do projeto em que o ciclo para</td><td><code>["mudança no contrato público"]</code></td></tr>
             <tr><td><code>design</code></td><td>Tokens, design system, plataformas</td><td><code>{"tokens": "src/tokens.css"}</code></td></tr>
@@ -587,6 +587,7 @@ footer.end { color: var(--muted); font-size: .85rem; padding-top: 30px; }
           <thead><tr><th>Bloqueia</th><th>Configurado em</th></tr></thead>
           <tbody>
             <tr><td><code>git push</code></td><td><code>git.push = "humano"</code> (padrão)</td></tr>
+            <tr><td>Push forçado (<code>-f</code>, <code>--force*</code>, <code>+refspec</code>, <code>--mirror</code>, <code>--all</code>) e push que atualiza ou apaga a branch base</td><td><code>git.push = "permitido"</code> + <code>git.branch_base</code></td></tr>
             <tr><td>Commit com JWT, chave privada, chave AWS ou token do GitHub nas linhas adicionadas</td><td>Sempre</td></tr>
             <tr><td>Ler, buscar ou editar dentro de diretórios proibidos</td><td><code>protecao.diretorios_proibidos</code></td></tr>
             <tr><td>Texto proibido em qualquer ferramenta</td><td><code>protecao.textos_proibidos</code></td></tr>
