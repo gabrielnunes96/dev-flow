@@ -5,7 +5,7 @@
   },
   "metadata": {
     "description": "Fluxo de desenvolvimento automatizado do time: da demanda à especificação funcional e técnica, plano, implementação task a task com agentes especialistas, revisão, segurança, validação, PR e CI/CD — com stacks de linguagem, banco e infraestrutura.",
-    "version": "0.6.0",
+    "version": "0.6.1",
     "pluginRoot": "plugins"
   },
   "plugins": [
@@ -88,6 +88,11 @@
       "name": "stack-redis",
       "source": "stack-redis",
       "description": "Convenções de Redis para o fluxo: cache-aside com TTL, invalidação, atomicidade, locks, rate limit, streams e comandos proibidos."
+    },
+    {
+      "name": "stack-db-deploy",
+      "source": "stack-db-deploy",
+      "description": "Deploy declarativo de banco em esteira (SQL Server com SqlPackage e PostgreSQL com pgschema): banco temporário no PR, diff contra o alvo, perda de dados, renames, seeds idempotentes e guard de ambiente."
     },
     {
       "name": "stack-docker",

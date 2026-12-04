@@ -18,6 +18,7 @@ argument-hint: "[caminho do projeto]"
   | `go.mod` | go |
   | `*.sql`, `*.sqlproj` com SQL Server (`sqlcmd`, `NVARCHAR`, `GO`) | sql |
   | dependência/conexão Postgres (`psycopg`, `pg`, `Npgsql`, `postgresql://`, Flyway/Liquibase/Alembic com Postgres) | postgres |
+  | deploy declarativo de banco: `.sqlproj` SDK-style (`Microsoft.Build.Sql`) publicado com `sqlpackage`, ou `pgschema plan`/`apply` em pipeline ou script (junto da stack do banco) | db-deploy |
   | dependência/conexão MySQL/MariaDB (`mysql2`, `PyMySQL`, `MySqlConnector`, `mysql://`) | mysql |
   | `mongoose`, `pymongo`, `MongoDB.Driver`, `mongodb://` | mongodb |
   | `redis`, `ioredis`, `StackExchange.Redis`, `redis://` | redis |

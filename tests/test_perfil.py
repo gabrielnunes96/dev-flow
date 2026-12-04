@@ -76,6 +76,10 @@ class PerfilTests(unittest.TestCase):
                      "infra": {"nuvem": "aws", "execucao": ["kubernetes"], "iac": "infra/terraform"}}
         self.assertEqual(perfil.validar(perfil_ok), [])
 
+    def test_stack_db_deploy_sem_aviso(self):  # deploy declarativo de banco junto da stack do banco
+        perfil_ok = {"nome": "x", "comandos": {"teste": "t"}, "stacks": ["sql", "postgres", "db-deploy"]}
+        self.assertEqual(perfil.validar(perfil_ok), [])
+
     def test_validar_secoes_ci_e_infra(self):
         erros = [m for n, m in perfil.validar({
             "nome": "x", "stacks": ["go"],

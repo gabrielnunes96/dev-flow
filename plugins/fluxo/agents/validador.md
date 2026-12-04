@@ -22,6 +22,7 @@ O que você sabe de uma tecnologia pode estar velho — ou novo demais para este
 ## sql
 - Só na base de desenvolvimento/local declarada em `validacao.comando`/`validacao.dados`. Nunca em produção; se a conexão não for claramente de desenvolvimento, pare e pergunte.
 - Aplicar o script, conferir o resultado (consulta do critério), aplicar o rollback, conferir que voltou. Rodar o script duas vezes para provar idempotência.
+- Stack `db-deploy` no perfil (schema declarativo, sem script de rollback): seguir a seção "Validar" da skill `stack-db-deploy:db-deploy` — deploy numa base montada do estado anterior, schema resultante igual ao montado do zero, segundo deploy sem operações e dados preservados em rename/mudança de tipo.
 
 ## comando
 - Rodar `validacao.comando` e resumir a saída.
