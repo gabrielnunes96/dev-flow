@@ -1,10 +1,11 @@
-"""Esteira de deploy declarativo de banco: scripts de stack-db-deploy/templates/esteira e o modelo do Azure Pipelines.
+"""Esteira de deploy declarativo de banco: scripts de stack-db-deploy/templates/esteira e os modelos do Azure Pipelines e do GitHub Actions.
 
 O caminho com banco de verdade (SQL Server 2022 e PostgreSQL 18 em Docker) é validado à mão; aqui ficam as regras
 que não dependem de banco: montagem do schema PG, leitura dos relatórios, bloqueios de configuração e o comentário no PR.
 """
 import contextlib
 import http.server
+import importlib.util
 import io
 import json
 import os
@@ -20,11 +21,21 @@ from apoio import RAIZ_REPO
 
 ESTEIRA = os.path.join(RAIZ_REPO, "plugins", "stack-db-deploy", "templates", "esteira")
 AZURE = os.path.join(RAIZ_REPO, "plugins", "azure-pipelines", "templates")
+GITHUB = os.path.join(RAIZ_REPO, "plugins", "github-actions", "templates")
 sys.path.insert(0, ESTEIRA)
-sys.path.insert(0, os.path.join(AZURE, "db-deploy"))
-import comentar_pr  # noqa: E402
 import montar_schema_pg as msp  # noqa: E402
 import resumir_diff as rd  # noqa: E402
+
+
+def _carregar(nome, caminho):  # os dois comentar_pr.py têm o mesmo nome de módulo
+    spec = importlib.util.spec_from_file_location(nome, caminho)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+comentar_pr = _carregar("comentar_pr_azure", os.path.join(AZURE, "db-deploy", "comentar_pr.py"))
+comentar_pr_gh = _carregar("comentar_pr_github", os.path.join(GITHUB, "db-deploy", "comentar_pr.py"))
 
 DEPLOY_REPORT = """﻿<?xml version="1.0" encoding="utf-8"?><DeploymentReport xmlns="http://schemas.microsoft.com/sqlserver/dac/DeployReport/2012/02"><Alerts><Alert Name="DataIssue"><Issue Value="The column [dbo].[Cliente].[Apelido] is being dropped, data loss could occur." Id="1" /></Alert></Alerts><Operations><Operation Name="Alter"><Item Value="[dbo].[Cliente]" Type="SqlTable"><Issue Id="1" /></Item><Item Value="[dbo].[VCliente]" Type="SqlView" /></Operation><Operation Name="Drop"><Item Value="[dbo].[Velha]" Type="SqlTable" /></Operation></Operations></DeploymentReport>"""
 DEPLOY_REPORT_VAZIO = """<?xml version="1.0" encoding="utf-8"?><DeploymentReport xmlns="http://schemas.microsoft.com/sqlserver/dac/DeployReport/2012/02"><Alerts /></DeploymentReport>"""
@@ -198,6 +209,7 @@ class _Falso(http.server.BaseHTTPRequestHandler):
     threads = []
     chamadas = []
     status = 200
+    get = None  # função(caminho) → corpo; padrão: formato do Azure DevOps ({"value": threads})
 
     def log_message(self, *a):
         pass
@@ -218,7 +230,7 @@ class _Falso(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         self._registrar()
-        self._responder({"value": _Falso.threads})
+        self._responder(_Falso.get(self.path) if _Falso.get else {"value": _Falso.threads})
 
     def do_PATCH(self):
         self._registrar()
@@ -242,7 +254,7 @@ class ComentarPrTests(unittest.TestCase):
         cls.srv.server_close()
 
     def setUp(self):
-        _Falso.threads, _Falso.chamadas, _Falso.status = [], [], 200
+        _Falso.threads, _Falso.chamadas, _Falso.status, _Falso.get = [], [], 200, None
         self.dir = tempfile.mkdtemp(prefix="dbdeploy-")
         self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
         self.resumo = os.path.join(self.dir, "resumo.md")
@@ -303,6 +315,64 @@ class ComentarPrTests(unittest.TestCase):
         self.assertNotIn("tok-secreto", out + err)
 
 
+class ComentarPrGithubTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = http.server.HTTPServer(("127.0.0.1", 0), _Falso)
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+        cls.url = f"http://127.0.0.1:{cls.srv.server_address[1]}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+        cls.srv.server_close()
+
+    def setUp(self):
+        _Falso.chamadas, _Falso.status, _Falso.get = [], 200, lambda caminho: []
+        self.dir = tempfile.mkdtemp(prefix="dbdeploy-")
+        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
+        self.resumo = os.path.join(self.dir, "resumo.md")
+        with open(self.resumo, "w", encoding="utf-8") as f:
+            f.write("<!-- db-deploy:vendas -->\n### Prévia\n")
+        self.env = {"GITHUB_TOKEN": "tok-secreto", "GITHUB_API_URL": self.url, "GITHUB_REPOSITORY": "org/repo", "PR_NUMERO": "12"}
+
+    def _rodar(self, env):
+        with mock.patch.dict(os.environ, env, clear=True):
+            return _rodar(comentar_pr_gh.main, "--arquivo", self.resumo)
+
+    def test_procura_o_marcador_em_todas_as_paginas_e_edita(self):
+        pagina1 = [{"id": i, "body": "outro"} for i in range(100)]
+        pagina2 = [{"id": 500, "body": "<!-- db-deploy:outro -->"}, {"id": 501, "body": "<!-- db-deploy:vendas -->\nvelho"}]
+        _Falso.get = lambda caminho: pagina1 if caminho.endswith("&page=1") else pagina2
+        rc, out, _ = self._rodar(self.env)
+        self.assertEqual(rc, 0)
+        self.assertIn("comentário 501", out)
+        metodo, caminho, corpo, auth = _Falso.chamadas[-1]
+        self.assertEqual((metodo, caminho), ("PATCH", "/repos/org/repo/issues/comments/501"))
+        self.assertEqual(corpo, {"body": "<!-- db-deploy:vendas -->\n### Prévia\n"})
+        self.assertEqual(auth, "Bearer tok-secreto")
+
+    def test_cria_comentario_quando_nao_ha(self):
+        rc, _, _ = self._rodar(self.env)
+        self.assertEqual(rc, 0)
+        self.assertEqual(_Falso.chamadas[-1][:2], ("POST", "/repos/org/repo/issues/12/comments"))
+
+    def test_fora_de_pr_configuracao_e_erro_da_api(self):
+        env = dict(self.env)
+        del env["PR_NUMERO"]
+        self.assertEqual(self._rodar(env)[0], 0)
+        self.assertEqual(_Falso.chamadas, [])
+        self.assertEqual(self._rodar({**self.env, "PR_NUMERO": "12; rm"})[0], 2)
+        env = dict(self.env)
+        del env["GITHUB_TOKEN"]
+        self.assertEqual(self._rodar(env)[0], 2)
+        _Falso.status = 403
+        rc, out, err = self._rodar(self.env)
+        self.assertEqual(rc, 1)
+        self.assertIn("HTTP 403", err)
+        self.assertNotIn("tok-secreto", out + err)
+
+
 class ModeloAzurePipelinesTests(unittest.TestCase):
     def setUp(self):
         with open(os.path.join(AZURE, "db-deploy.yml"), encoding="utf-8") as f:
@@ -336,6 +406,41 @@ class ModeloAzurePipelinesTests(unittest.TestCase):
         for segredo in ("DB_SENHA", "VAL_SENHA", "ALVO_SENHA"):
             for linha in (l for l in self.yml.splitlines() if f"$({segredo})" in l):
                 self.assertRegex(linha.strip(), rf"^[A-Z_]+: \$\({segredo}\)", linha)
+
+
+
+class ModeloGithubActionsTests(unittest.TestCase):
+    def setUp(self):
+        with open(os.path.join(GITHUB, "db-deploy.yml"), encoding="utf-8") as f:
+            self.yml = f.read()
+        with open(os.path.join(GITHUB, "db-deploy-ambiente.yml"), encoding="utf-8") as f:
+            self.amb = f.read()
+
+    def test_regras_da_esteira_no_modelo(self):
+        for trecho in (
+            "github.event.pull_request.head.repo.full_name == github.repository",  # fork não recebe segredos
+            "pull-requests: write",
+            "if: always() && env.TEMPORARIO != ''",  # drop sempre
+            "MODO: prova",
+            "liberar_perda: ${{ github.event_name == 'workflow_dispatch' && inputs.liberar_perda_de_dados }}",
+            "if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'",
+            "uses: ./.github/workflows/db-deploy-ambiente.yml",
+        ):
+            self.assertIn(trecho, self.yml, trecho)
+        for trecho in ("workflow_call:", "environment: ${{ inputs.environment }}", "cancel-in-progress: false",
+                       "MODO: deploy", "LIBERAR_PERDA: ${{ inputs.liberar_perda }}", "DB_SENHA: ${{ secrets.DB_SENHA }}"):
+            self.assertIn(trecho, self.amb, trecho)
+        self.assertNotIn("pull_request_target", self.yml)
+        self.assertEqual(self.yml.count("needs: dev"), 1)
+        self.assertEqual(self.yml.count("needs: hml"), 1)
+
+    def test_mesmo_aplicar_e_nada_de_evento_interpolado_em_run(self):
+        self.assertIn("bash banco/aplicar.sh", self.yml)
+        self.assertIn("bash banco/aplicar.sh", self.amb)
+        for texto in (self.yml, self.amb):
+            for linha in texto.splitlines():
+                if linha.strip().startswith("run:"):
+                    self.assertNotIn("${{", linha, linha)  # injeção: contexto só por env
 
 
 if __name__ == "__main__":

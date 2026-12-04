@@ -102,7 +102,7 @@ python -I scripts/sincronizar_hosts.py --check
 | --- | --- |
 | **azure-boards** | Item raiz e tasks a partir de `tarefas.json`, estados, descrição do card — limitado ao item raiz do perfil. |
 | **azure-pipelines** | YAML para dotnet, node/front, python, java, go, sql, Docker (ACR + Trivy), Terraform (plan em PR, apply com aprovação), deploy declarativo de banco (banco temporário no PR, deploy por ambiente com guard e bloqueio de perda de dados) e deploy por estágios; diagnóstico de execuções. |
-| **github-actions** | Workflows de CI, imagem no GHCR com varredura e deploy por environment com OIDC; diagnóstico com `gh`. |
+| **github-actions** | Workflows de CI, imagem no GHCR com varredura, deploy por environment com OIDC e deploy declarativo de banco (temporário no PR, environments com guard e bloqueio de perda de dados); diagnóstico com `gh`. |
 | **gitlab-ci** | `.gitlab-ci.yml` com verificação, testes, SAST/segredos, imagem e produção manual; diagnóstico com `glab`. |
 
 ### Linguagens

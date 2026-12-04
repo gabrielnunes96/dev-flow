@@ -8,7 +8,7 @@ argument-hint: "[criar | ajustar | diagnosticar <run id>]"
 
 ## criar / ajustar
 1. Ler o perfil (`stacks`, `comandos`, `ci`, `infra`) e o que já existe em `.github/workflows/`. Ajustar o existente em vez de criar um paralelo.
-2. Partir dos modelos em `../../templates/` (relativo a esta skill): `ci.yml` (matriz por stack, com os comandos do perfil), `docker.yml` (build e publicação de imagem) e `deploy.yml` (ambientes em sequência). Monorepo → um workflow por componente com `paths:` da pasta dele.
+2. Partir dos modelos em `../../templates/` (relativo a esta skill): `ci.yml` (matriz por stack, com os comandos do perfil), `docker.yml` (build e publicação de imagem), `deploy.yml` (ambientes em sequência) e `db-deploy.yml` + `db-deploy-ambiente.yml` (deploy declarativo de banco — ver abaixo). Monorepo → um workflow por componente com `paths:` da pasta dele.
 3. Regras:
    - CI em `pull_request` e `push` na branch base; deploy só na branch base (ou tag de versão).
    - **Mesmos comandos do perfil** (`build`, `teste`, `lint`, `vulnerabilidades`), para o que passa local passar no CI.
@@ -19,6 +19,7 @@ argument-hint: "[criar | ajustar | diagnosticar <run id>]"
    - Resultados de teste e cobertura como artefato ou resumo (`$GITHUB_STEP_SUMMARY`).
    - Deploy por `environment:` (`dev`, `hml`, `prd` — de `ci.ambientes`); **produção com revisores obrigatórios**, configurados em Settings → Environments (dizer ao usuário; não fica no YAML).
    - Nunca `pull_request_target` com checkout do código do PR; nunca interpolar `${{ github.event.* }}` direto em `run:` (injeção) — passe por `env:`.
+   - **Deploy declarativo de banco** (stack `db-deploy` no perfil): `db-deploy.yml` (um workflow por banco) chama o reutilizável `db-deploy-ambiente.yml` (um só no repositório) para dev → hml → prd, seguindo a skill `stack-db-deploy:db-deploy`. Copiar também `../../templates/db-deploy/comentar_pr.py` e os scripts de `templates/esteira/` do plugin `stack-db-deploy` para `.github/db-deploy/`. Trocar `meubanco`, `MOTOR`, `PASTA` e os `paths:`. Dizer ao usuário o que fica fora do YAML (cabeçalho do modelo): o job `validar` como verificação obrigatória da main, vars/secrets do repositório para a validação, environments com "Deployment branches" só main e revisores, e vars/secret `DB_*` em cada environment. Perda de dados só passa por disparo manual com `liberar_perda_de_dados`.
 4. Validar localmente o quanto der: YAML válido, `actionlint` se disponível, nomes de job únicos. Entregar no commit da tarefa de CI/CD. Criar secrets, environments ou disparar workflow é ação visível para o time: só com o "sim" do usuário.
 
 ## diagnosticar

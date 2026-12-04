@@ -1,0 +1,88 @@
+# Deploy declarativo de banco num ambiente — workflow reutilizável chamado por db-deploy-<banco>.yml.
+# Usa o pacote "banco" do mesmo run (schema compilado, scripts da esteira e config.env) e o environment do GitHub:
+# aprovação, "Deployment branches" (só main) e os segredos de deploy ficam nele, nunca no repositório.
+# Um deploy por banco e ambiente de cada vez (concurrency sem cancelar o que está em andamento).
+name: db-deploy-ambiente
+
+on:
+  workflow_call:
+    inputs:
+      ambiente:
+        description: Marcador esperado na tabela __Environment do alvo (guard)
+        type: string
+        required: true
+      environment:
+        description: Environment do GitHub com aprovação, vars DB_* e o secret DB_SENHA
+        type: string
+        required: true
+      liberar_perda:
+        description: Libera perda de dados (só com aprovação registrada)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: ${{ github.workflow }}-${{ inputs.environment }}
+      cancel-in-progress: false
+    env:
+      DOTNET_ROLL_FORWARD: Major
+      SAIDA: ${{ github.workspace }}/relatorio
+    steps:
+      - uses: actions/download-artifact@v4 # fixe por SHA
+        with:
+          name: banco
+          path: banco
+      - name: Configuração do pacote
+        run: cat banco/config.env >> "$GITHUB_ENV"
+      - uses: actions/setup-dotnet@v4 # fixe por SHA
+        if: env.MOTOR == 'sqlserver'
+        with:
+          dotnet-version: 10.0.x
+      - name: Ferramentas
+        run: |
+          set -euo pipefail
+          if [ "$MOTOR" = sqlserver ]; then
+            echo "ARTEFATO=$GITHUB_WORKSPACE/banco/banco.dacpac" >> "$GITHUB_ENV"
+            dotnet tool update -g microsoft.sqlpackage --version "$VERSAO_SQLPACKAGE"
+            echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+            command -v sqlcmd >/dev/null || { echo "::error::sqlcmd ausente no runner (instale o go-sqlcmd)"; exit 1; }
+          else
+            echo "ARTEFATO=$GITHUB_WORKSPACE/banco/main.sql" >> "$GITHUB_ENV"
+            export GOBIN="$RUNNER_TOOL_CACHE/pgschema/$VERSAO_PGSCHEMA"
+            go install "github.com/pgplex/pgschema@v$VERSAO_PGSCHEMA"
+            echo "$GOBIN" >> "$GITHUB_PATH"
+            if ! command -v psql >/dev/null || ! command -v pg_dump >/dev/null; then echo "::error::psql/pg_dump ausentes no runner"; exit 1; fi
+          fi
+      - name: Guard, backup e deploy
+        env:
+          MODO: deploy
+          AMBIENTE: ${{ inputs.ambiente }}
+          LIBERAR_PERDA: ${{ inputs.liberar_perda }}
+          DB_HOST: ${{ vars.DB_HOST }}
+          DB_PORTA: ${{ vars.DB_PORTA }}
+          DB_USUARIO: ${{ vars.DB_USUARIO }}
+          DB_SENHA: ${{ secrets.DB_SENHA }}
+          BACKUP_DIR: ${{ vars.BACKUP_DIR }}
+          SEM_BACKUP: ${{ vars.SEM_BACKUP }}
+          PLANO_BANCO: ${{ vars.PLANO_BANCO }}
+          PASTA: ${{ github.workspace }}/banco
+        run: DB_BANCO="$BANCO" bash banco/aplicar.sh
+      - name: Resumo no job
+        if: always()
+        run: |
+          for f in resumo convergencia; do
+            if [ -f "$SAIDA/$f.md" ]; then cat "$SAIDA/$f.md" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+      - uses: actions/upload-artifact@v4 # fixe por SHA
+        if: always()
+        with:
+          name: relatorio-${{ inputs.environment }}
+          path: relatorio
+          if-no-files-found: ignore
