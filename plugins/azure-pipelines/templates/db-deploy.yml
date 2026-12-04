@@ -1,0 +1,250 @@
+# Deploy declarativo de banco (skill stack-db-deploy:db-deploy) — um pipeline por banco.
+#   PR:   banco temporário pr_* com o schema do alvo → o MESMO aplicar.sh do deploy → prévia comentada no PR → drop sempre.
+#   main: um estágio por ambiente (deployment job): guard → backup → pré-deploy → schema → seeds → pós-deploy → convergência.
+#         Perda de dados fica bloqueada; libera só rodando o pipeline com "Liberar perda de dados" (aprovação registrada).
+#
+# Copiar para o projeto:
+#   este arquivo                                         → onde o projeto guarda pipelines (ex.: pipelines/db-meubanco.yml)
+#   azure-pipelines/templates/db-deploy/comentar_pr.py   → .azure-pipelines/db-deploy/
+#   stack-db-deploy/templates/esteira/*                  → .azure-pipelines/db-deploy/
+# Banco no repositório: <pasta>/schema (o .sqlproj SDK-style, ou as subpastas do PG), <pasta>/pre-deploy,
+# <pasta>/seeds e <pasta>/pos-deploy (scripts .sql em ordem de nome).
+#
+# Configuração fora do YAML (dizer ao usuário; não se faz por aqui):
+#   - Azure Repos ignora o bloco pr: — a validação do PR é a política de branch da main (Build validation, obrigatória,
+#     filtro de caminho <pasta>/*). Em GitHub/Bitbucket o bloco pr: vale.
+#   - Library > grupo db-meubanco-pr: VAL_HOST, VAL_PORTA, VAL_USUARIO, VAL_SENHA (secreta; login que só cria/dropa pr_*),
+#     ALVO_HOST, ALVO_PORTA, ALVO_BANCO, ALVO_USUARIO, ALVO_SENHA (secreta; login SÓ de leitura + VIEW DEFINITION).
+#   - Library > grupo db-meubanco-<ambiente>: DB_HOST, DB_PORTA, DB_USUARIO, DB_SENHA (secreta; login de deploy do ambiente),
+#     BACKUP_DIR (ou SEM_BACKUP=true) e, no postgres, PLANO_BANCO (banco auxiliar do pgschema, do login de deploy).
+#     "Pipeline permissions" do grupo restrito a este pipeline; o PR nunca usa esse grupo.
+#   - Environments dev/hml/prd: aprovação (ao menos em prd) e "Exclusive lock" (com lockBehavior abaixo, um deploy por vez).
+#   - Repositório > Security: "<projeto> Build Service" com "Contribute to pull requests" (comentário da prévia).
+#   - Agente: o servidor de banco precisa ser alcançável; banco em rede privada → agente próprio (pool) no lugar do vmImage.
+
+parameters:
+  - name: liberarPerdaDeDados
+    displayName: Liberar perda de dados (só com aprovação registrada)
+    type: boolean
+    default: false
+  - name: ambientes
+    displayName: Ambientes, em ordem
+    type: object
+    default: [dev, hml, prd]
+
+trigger:
+  branches:
+    include: [main]
+  paths:
+    include: [database/meubanco/*]
+
+pr:
+  branches:
+    include: [main]
+  paths:
+    include: [database/meubanco/*]
+
+lockBehavior: sequential
+
+variables:
+  - name: motor
+    value: sqlserver # sqlserver | postgres
+  - name: banco
+    value: meubanco # nome do banco no alvo (o guard confere) e rótulo do comentário
+  - name: pasta
+    value: database/meubanco
+  - name: esteira
+    value: .azure-pipelines/db-deploy
+  - name: schemaPg
+    value: public
+  - name: ordemPg
+    value: types,sequences,tables,functions,views,triggers
+  - name: versaoSqlpackage
+    value: 170.6.60 # validadas em stack-db-deploy/referencias/atual.md
+  - name: versaoPgschema
+    value: 1.15.0
+  - name: dotnetVersion
+    value: 10.0.x
+  - name: DOTNET_ROLL_FORWARD # sqlpackage roda no runtime mais novo instalado
+    value: Major
+  - name: DOTNET_SYSTEM_GLOBALIZATION_INVARIANT # o build do .sqlproj falha em modo invariante
+    value: 0
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+  - stage: build
+    displayName: Build do banco
+    jobs:
+      - job: build
+        steps:
+          - checkout: self
+          - task: UseDotNet@2
+            condition: eq(variables.motor, 'sqlserver')
+            inputs:
+              version: $(dotnetVersion)
+          - script: |
+              set -euo pipefail
+              mkdir -p out/artefato
+              if [ "$MOTOR" = sqlserver ]; then
+                # CRLF→LF antes do build: senão o DeployReport marca todos os programáveis como alterados.
+                git ls-files -z -- "$PASTA/schema" | grep -z '\.sql$' | xargs -0 -r sed -i 's/\r$//'
+                dotnet build "$PASTA/schema" -c Release -o out/build
+                cp out/build/*.dacpac out/artefato/banco.dacpac
+              else
+                python3 -I "$ESTEIRA/montar_schema_pg.py" --pasta "$PASTA/schema" --ordem "$ORDEM_PG" \
+                  --schema "$SCHEMA_PG" --saida out/artefato/main.sql
+              fi
+              for d in pre-deploy seeds pos-deploy; do
+                [ -d "$PASTA/$d" ] && cp -r "$PASTA/$d" out/artefato/
+              done
+              cp "$ESTEIRA"/*.sh "$ESTEIRA"/*.py out/artefato/
+            displayName: Compilar schema e montar o pacote
+            env:
+              MOTOR: $(motor)
+              PASTA: $(pasta)
+              ESTEIRA: $(esteira)
+              SCHEMA_PG: $(schemaPg)
+              ORDEM_PG: $(ordemPg)
+          - publish: out/artefato
+            artifact: banco
+
+  # Deploy por ambiente: só na main, nunca em PR. Cada estágio depende do anterior (dev → hml → prd).
+  - ${{ each ambiente in parameters.ambientes }}:
+      - stage: deploy_${{ ambiente }}
+        displayName: Deploy ${{ ambiente }}
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'), ne(variables['Build.Reason'], 'PullRequest'))
+        jobs:
+          - deployment: deploy
+            environment: ${{ ambiente }} # aprovação e Exclusive lock configurados no environment
+            variables:
+              - group: db-meubanco-${{ ambiente }}
+            strategy:
+              runOnce:
+                deploy:
+                  steps:
+                    - download: current
+                      artifact: banco
+                    - task: UseDotNet@2
+                      condition: eq(variables.motor, 'sqlserver')
+                      inputs:
+                        version: $(dotnetVersion)
+                    - script: |
+                        set -euo pipefail
+                        if [ "$MOTOR" = sqlserver ]; then
+                          dotnet tool update -g microsoft.sqlpackage --version "$VERSAO_SQLPACKAGE"
+                          echo "##vso[task.prependpath]$HOME/.dotnet/tools"
+                          command -v sqlcmd >/dev/null || { echo "##vso[task.logissue type=error]sqlcmd ausente no agente (instale o go-sqlcmd)"; exit 1; }
+                        else
+                          export GOBIN="$AGENT_TOOLSDIRECTORY/pgschema/$VERSAO_PGSCHEMA"
+                          go install "github.com/pgplex/pgschema@v$VERSAO_PGSCHEMA"
+                          echo "##vso[task.prependpath]$GOBIN"
+                          command -v psql >/dev/null && command -v pg_dump >/dev/null || { echo "##vso[task.logissue type=error]psql/pg_dump ausentes no agente"; exit 1; }
+                        fi
+                      displayName: Ferramentas
+                      env:
+                        MOTOR: $(motor)
+                        VERSAO_SQLPACKAGE: $(versaoSqlpackage)
+                        VERSAO_PGSCHEMA: $(versaoPgschema)
+                    - script: bash "$(Pipeline.Workspace)/banco/aplicar.sh"
+                      displayName: Guard, backup e deploy
+                      env:
+                        MOTOR: $(motor)
+                        MODO: deploy
+                        AMBIENTE: ${{ ambiente }}
+                        DB_BANCO: $(banco)
+                        DB_SENHA: $(DB_SENHA) # secreta: só chega ao script mapeada aqui
+                        PASTA: $(Pipeline.Workspace)/banco
+                        ${{ if eq(variables.motor, 'sqlserver') }}:
+                          ARTEFATO: $(Pipeline.Workspace)/banco/banco.dacpac
+                        ${{ else }}:
+                          ARTEFATO: $(Pipeline.Workspace)/banco/main.sql
+                        SCHEMA_PG: $(schemaPg)
+                        SAIDA: $(Pipeline.Workspace)/relatorio
+                        LIBERAR_PERDA: ${{ parameters.liberarPerdaDeDados }}
+                    - publish: $(Pipeline.Workspace)/relatorio
+                      artifact: relatorio-${{ ambiente }}-$(System.JobAttempt)
+                      condition: succeededOrFailed()
+
+  # Validação do PR: banco temporário, o mesmo deploy, prévia no PR e drop sempre. Nunca toca banco de ambiente.
+  - stage: validar
+    displayName: Validar no banco temporário
+    dependsOn: build
+    condition: and(succeeded(), eq(variables['Build.Reason'], 'PullRequest'))
+    variables:
+      - group: db-meubanco-pr
+    jobs:
+      - job: validar
+        steps:
+          - checkout: none
+          - download: current
+            artifact: banco
+          - task: UseDotNet@2
+            condition: eq(variables.motor, 'sqlserver')
+            inputs:
+              version: $(dotnetVersion)
+          - script: |
+              set -euo pipefail
+              b="${BANCO,,}"; b="${b//[^a-z0-9_]/_}"
+              echo "##vso[task.setvariable variable=temporario]pr_${PR}_${b}_${BUILD}"
+              if [ "$MOTOR" = sqlserver ]; then
+                dotnet tool update -g microsoft.sqlpackage --version "$VERSAO_SQLPACKAGE"
+                echo "##vso[task.prependpath]$HOME/.dotnet/tools"
+                command -v sqlcmd >/dev/null || { echo "##vso[task.logissue type=error]sqlcmd ausente no agente (instale o go-sqlcmd)"; exit 1; }
+              else
+                export GOBIN="$AGENT_TOOLSDIRECTORY/pgschema/$VERSAO_PGSCHEMA"
+                go install "github.com/pgplex/pgschema@v$VERSAO_PGSCHEMA"
+                echo "##vso[task.prependpath]$GOBIN"
+                command -v psql >/dev/null && command -v pg_dump >/dev/null || { echo "##vso[task.logissue type=error]psql/pg_dump ausentes no agente"; exit 1; }
+              fi
+            displayName: Ferramentas e nome do temporário
+            env:
+              MOTOR: $(motor)
+              BANCO: $(banco)
+              PR: $(System.PullRequest.PullRequestId)
+              BUILD: $(Build.BuildId)
+              VERSAO_SQLPACKAGE: $(versaoSqlpackage)
+              VERSAO_PGSCHEMA: $(versaoPgschema)
+          - script: bash "$(Pipeline.Workspace)/banco/banco_temporario.sh" criar "$(temporario)"
+            displayName: Criar $(temporario) com o schema do alvo
+            env:
+              MOTOR: $(motor)
+              VAL_SENHA: $(VAL_SENHA)
+              ALVO_SENHA: $(ALVO_SENHA)
+              SCHEMA_PG: $(schemaPg)
+              SAIDA: $(Pipeline.Workspace)/relatorio
+          - script: bash "$(Pipeline.Workspace)/banco/aplicar.sh"
+            displayName: Mesmo deploy do merge, no temporário
+            env:
+              MOTOR: $(motor)
+              MODO: prova
+              DB_HOST: $(VAL_HOST)
+              DB_PORTA: $(VAL_PORTA)
+              DB_USUARIO: $(VAL_USUARIO)
+              DB_SENHA: $(VAL_SENHA)
+              DB_BANCO: $(temporario)
+              PLANO_BANCO: $(temporario)_plano
+              BANCO_ROTULO: $(banco)
+              PASTA: $(Pipeline.Workspace)/banco
+              ${{ if eq(variables.motor, 'sqlserver') }}:
+                ARTEFATO: $(Pipeline.Workspace)/banco/banco.dacpac
+              ${{ else }}:
+                ARTEFATO: $(Pipeline.Workspace)/banco/main.sql
+              SCHEMA_PG: $(schemaPg)
+              SAIDA: $(Pipeline.Workspace)/relatorio
+          - script: python3 -I "$(Pipeline.Workspace)/banco/comentar_pr.py" --arquivo "$(Pipeline.Workspace)/relatorio/resumo.md"
+            displayName: Prévia no PR
+            condition: and(succeededOrFailed(), eq(variables['Build.Repository.Provider'], 'TfsGit'))
+            continueOnError: true
+            env:
+              SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+          - publish: $(Pipeline.Workspace)/relatorio
+            artifact: relatorio-pr-$(System.JobAttempt)
+            condition: succeededOrFailed()
+          - script: bash "$(Pipeline.Workspace)/banco/banco_temporario.sh" dropar "$(temporario)"
+            displayName: Dropar $(temporario)
+            condition: always()
+            env:
+              MOTOR: $(motor)
+              VAL_SENHA: $(VAL_SENHA)
