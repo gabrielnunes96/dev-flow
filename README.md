@@ -124,6 +124,7 @@ python -I scripts/sincronizar_hosts.py --check
 | **stack-postgres** | Migrations, DDL sem travar (`CONCURRENTLY`, `NOT VALID`), `timestamptz`/`numeric`, `EXPLAIN`. |
 | **stack-mysql** | MySQL/MariaDB: DDL online, `utf8mb4` e collation, deadlocks, índices compostos. |
 | **stack-mongodb** | Modelagem por acesso, `$jsonSchema`, índices ESR, operadores atômicos, injeção de operador. |
+| **stack-db-deploy** | Deploy declarativo de banco em esteira: SqlPackage (dacpac) e pgschema, banco temporário `pr_*` no PR, `BlockOnPossibleDataLoss`, renames sem perda, seeds idempotentes, guard de ambiente; armadilhas de PoC. |
 | **stack-redis** | Cache-aside com TTL, invalidação, locks com token, rate limit, streams, comandos proibidos. |
 
 ### Infraestrutura e sistema

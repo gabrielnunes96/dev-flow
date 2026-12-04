@@ -1,0 +1,14 @@
+# Parâmetros de sqlpackage para a esteira (DeployReport no PR, Publish no deploy).
+/p:BlockOnPossibleDataLoss=True
+/p:DropObjectsNotInSource=True
+/p:DoNotDropObjectTypes=Users;Logins;RoleMembership;Permissions;Credentials;DatabaseScopedCredentials;ApplicationRoles;DatabaseRoles
+/p:CreateNewDatabase=False
+/p:IncludeTransactionalScripts=True
+/p:ScriptDatabaseOptions=False
+
+# Liberar perda de dados SÓ com aprovação explícita do deploy (parâmetro da pipeline), nunca fixo:
+# /p:BlockOnPossibleDataLoss=False
+
+# Exemplos (a connection string vem de variável secreta; nunca em log):
+# sqlpackage /Action:DeployReport /SourceFile:out/<Banco>.dacpac /TargetConnectionString:"$CS" /OutputPath:deployreport.xml <parâmetros>
+# sqlpackage /Action:Publish      /SourceFile:out/<Banco>.dacpac /TargetConnectionString:"$CS" <parâmetros>
