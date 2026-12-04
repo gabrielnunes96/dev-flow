@@ -1,6 +1,6 @@
 {
   "name": "stack-db-deploy",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Deploy declarativo de banco em esteira (SQL Server com SqlPackage e PostgreSQL com pgschema): banco temporário no PR, diff contra o alvo, perda de dados, renames, seeds idempotentes e guard de ambiente.",
   "author": { "name": "Gabriel Nunes Campos" },
   "keywords": ["sql", "sqlserver", "postgres", "sqlpackage", "pgschema", "dacpac", "deploy", "cicd"]

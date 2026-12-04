@@ -22,7 +22,7 @@ Quatro camadas, sempre nesta ordem no deploy: **pré-deploy (única vez) → sch
 Como **motor de deploy declarativo**, não usar: **apgdiff** (perde identity em silêncio, rename vira DROP+ADD, quebra com o `pg_dump` atual) nem **pg-schema-diff** (plano inválido em mudança de retorno de function; serve só como *relatório* de risco). Flyway e grate são ferramentas de migração (outro paradigma): se o declarativo não servir ao projeto, grate foi a alternativa que convergiu na PoC — ver armadilhas em `achados-poc.md`. Recursos pagos (ex.: `dry-run` do Flyway) não entram na esteira sem decisão do projeto.
 
 ## Esteira
-O YAML concreto vem do adaptador de CI do perfil (`ci.provedor`; no Azure Pipelines, o modelo `db-deploy.yml` do plugin `azure-pipelines`); aqui ficam as regras. Os passos são scripts prontos em `../../templates/esteira/`, iguais em qualquer CI:
+O YAML concreto vem do adaptador de CI do perfil (`ci.provedor`: modelo `db-deploy.yml` do plugin `azure-pipelines`, ou `db-deploy.yml` + `db-deploy-ambiente.yml` do plugin `github-actions`); aqui ficam as regras. Os passos são scripts prontos em `../../templates/esteira/`, iguais em qualquer CI:
 - `banco_temporario.sh criar|dropar pr_<…>` — cria o temporário com o schema do alvo (sem dados; login só de leitura no alvo) ou dropa; recusa nome fora de `pr_*`.
 - `aplicar.sh` — o deploy, **o mesmo** no PR (`MODO=prova`) e em cada ambiente (`MODO=deploy`): guard e backup (só no deploy) → `pre-deploy/` → relatório + bloqueio de perda → schema → `seeds/` → `pos-deploy/` → convergência (um novo diff tem que sair vazio). Recusa `prova` fora de `pr_*`, `deploy` em `pr_*` e deploy sem backup.
 - `montar_schema_pg.py` — gera o arquivo único do PG na ordem de dependência, sem prefixo de schema em `nextval`.

@@ -140,7 +140,7 @@ stages:
                           export GOBIN="$AGENT_TOOLSDIRECTORY/pgschema/$VERSAO_PGSCHEMA"
                           go install "github.com/pgplex/pgschema@v$VERSAO_PGSCHEMA"
                           echo "##vso[task.prependpath]$GOBIN"
-                          command -v psql >/dev/null && command -v pg_dump >/dev/null || { echo "##vso[task.logissue type=error]psql/pg_dump ausentes no agente"; exit 1; }
+                          if ! command -v psql >/dev/null || ! command -v pg_dump >/dev/null; then echo "##vso[task.logissue type=error]psql/pg_dump ausentes no agente"; exit 1; fi
                         fi
                       displayName: Ferramentas
                       env:
@@ -196,7 +196,7 @@ stages:
                 export GOBIN="$AGENT_TOOLSDIRECTORY/pgschema/$VERSAO_PGSCHEMA"
                 go install "github.com/pgplex/pgschema@v$VERSAO_PGSCHEMA"
                 echo "##vso[task.prependpath]$GOBIN"
-                command -v psql >/dev/null && command -v pg_dump >/dev/null || { echo "##vso[task.logissue type=error]psql/pg_dump ausentes no agente"; exit 1; }
+                if ! command -v psql >/dev/null || ! command -v pg_dump >/dev/null; then echo "##vso[task.logissue type=error]psql/pg_dump ausentes no agente"; exit 1; fi
               fi
             displayName: Ferramentas e nome do temporário
             env:

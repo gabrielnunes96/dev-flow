@@ -1,0 +1,205 @@
+# Deploy declarativo de banco (skill stack-db-deploy:db-deploy) — um workflow por banco.
+#   PR:   banco temporário pr_* com o schema do alvo → o MESMO aplicar.sh do deploy → prévia comentada no PR → drop sempre.
+#   main: dev → hml → prd pelo workflow reutilizável db-deploy-ambiente.yml (um job por environment):
+#         guard → backup → pré-deploy → schema → seeds → pós-deploy → convergência. Perda de dados fica bloqueada;
+#         libera só disparando à mão (Actions → Run workflow) com "liberar_perda_de_dados" marcado.
+#
+# Copiar para o projeto:
+#   este arquivo                                        → .github/workflows/db-deploy-meubanco.yml
+#   db-deploy-ambiente.yml (deste plugin)               → .github/workflows/ (um só para todos os bancos)
+#   github-actions/templates/db-deploy/comentar_pr.py   → .github/db-deploy/
+#   stack-db-deploy/templates/esteira/*                 → .github/db-deploy/
+# Banco no repositório: <pasta>/schema (o .sqlproj SDK-style, ou as subpastas do PG), <pasta>/pre-deploy,
+# <pasta>/seeds e <pasta>/pos-deploy (scripts .sql em ordem de nome).
+#
+# Configuração fora do YAML (dizer ao usuário; não se faz por aqui):
+#   - Proteção da main: o job "validar" como verificação obrigatória.
+#   - Repositório (validação do PR): vars VAL_HOST, VAL_PORTA, VAL_USUARIO (login que só cria/dropa pr_*),
+#     ALVO_HOST, ALVO_PORTA, ALVO_BANCO, ALVO_USUARIO (login SÓ de leitura + VIEW DEFINITION); secrets VAL_SENHA e ALVO_SENHA.
+#   - Environments dev, hml, prd: "Deployment branches" só main; revisores obrigatórios (ao menos prd);
+#     vars DB_HOST, DB_PORTA, DB_USUARIO, BACKUP_DIR (ou SEM_BACKUP=true) e, no postgres, PLANO_BANCO; secret DB_SENHA.
+#     Vários bancos no mesmo repositório → environments por banco (ex.: meubanco-prd) e troque os nomes nos jobs abaixo.
+#   - Banco em rede privada → runner próprio (runs-on) com acesso ao servidor.
+#   - PR de fork não recebe segredos: a validação só roda para branches do próprio repositório.
+name: db-deploy-meubanco
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["database/meubanco/**"]
+  push:
+    branches: [main]
+    paths: ["database/meubanco/**"]
+  workflow_dispatch:
+    inputs:
+      liberar_perda_de_dados:
+        description: Liberar perda de dados (só com aprovação registrada)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-deploy-meubanco-${{ github.event.pull_request.number || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  MOTOR: sqlserver # sqlserver | postgres
+  BANCO: meubanco # nome do banco no alvo (o guard confere) e rótulo do comentário
+  PASTA: database/meubanco
+  ESTEIRA: .github/db-deploy
+  SCHEMA_PG: public
+  ORDEM_PG: types,sequences,tables,functions,views,triggers
+  VERSAO_SQLPACKAGE: 170.6.60 # validadas em stack-db-deploy/referencias/atual.md
+  VERSAO_PGSCHEMA: 1.15.0
+  DOTNET_ROLL_FORWARD: Major # sqlpackage roda no runtime mais novo instalado
+  DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "0" # o build do .sqlproj falha em modo invariante
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4 # fixe por SHA
+      - uses: actions/setup-dotnet@v4 # fixe por SHA
+        if: env.MOTOR == 'sqlserver'
+        with:
+          dotnet-version: 10.0.x
+      - name: Compilar schema e montar o pacote
+        run: |
+          set -euo pipefail
+          mkdir -p out/artefato
+          if [ "$MOTOR" = sqlserver ]; then
+            # CRLF→LF antes do build: senão o DeployReport marca todos os programáveis como alterados.
+            git ls-files -z -- "$PASTA/schema" | grep -z '\.sql$' | xargs -0 -r sed -i 's/\r$//'
+            dotnet build "$PASTA/schema" -c Release -o out/build
+            cp out/build/*.dacpac out/artefato/banco.dacpac
+          else
+            python3 -I "$ESTEIRA/montar_schema_pg.py" --pasta "$PASTA/schema" --ordem "$ORDEM_PG" \
+              --schema "$SCHEMA_PG" --saida out/artefato/main.sql
+          fi
+          for d in pre-deploy seeds pos-deploy; do
+            if [ -d "$PASTA/$d" ]; then cp -r "$PASTA/$d" out/artefato/; fi
+          done
+          cp "$ESTEIRA"/*.sh "$ESTEIRA"/*.py out/artefato/
+          # O pacote leva a própria configuração: o workflow reutilizável de deploy lê daqui.
+          for v in MOTOR BANCO SCHEMA_PG VERSAO_SQLPACKAGE VERSAO_PGSCHEMA; do echo "$v=${!v}"; done > out/artefato/config.env
+      - uses: actions/upload-artifact@v4 # fixe por SHA
+        with:
+          name: banco
+          path: out/artefato
+          retention-days: 7
+
+  # Validação do PR: banco temporário, o mesmo deploy, prévia no PR e drop sempre. Nunca toca banco de ambiente.
+  validar:
+    needs: build
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write # comentário da prévia
+    env:
+      VAL_HOST: ${{ vars.VAL_HOST }}
+      VAL_PORTA: ${{ vars.VAL_PORTA }}
+      VAL_USUARIO: ${{ vars.VAL_USUARIO }}
+      ALVO_HOST: ${{ vars.ALVO_HOST }}
+      ALVO_PORTA: ${{ vars.ALVO_PORTA }}
+      ALVO_BANCO: ${{ vars.ALVO_BANCO }}
+      ALVO_USUARIO: ${{ vars.ALVO_USUARIO }}
+      SAIDA: ${{ github.workspace }}/relatorio
+    steps:
+      - uses: actions/download-artifact@v4 # fixe por SHA
+        with:
+          name: banco
+          path: banco
+      - uses: actions/setup-dotnet@v4 # fixe por SHA
+        if: env.MOTOR == 'sqlserver'
+        with:
+          dotnet-version: 10.0.x
+      - name: Ferramentas e nome do temporário
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          EXECUCAO: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          b="${BANCO,,}"; b="${b//[^a-z0-9_]/_}"
+          echo "TEMPORARIO=pr_${PR}_${b}_${EXECUCAO}" >> "$GITHUB_ENV"
+          if [ "$MOTOR" = sqlserver ]; then
+            echo "ARTEFATO=$GITHUB_WORKSPACE/banco/banco.dacpac" >> "$GITHUB_ENV"
+            dotnet tool update -g microsoft.sqlpackage --version "$VERSAO_SQLPACKAGE"
+            echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+            command -v sqlcmd >/dev/null || { echo "::error::sqlcmd ausente no runner (instale o go-sqlcmd)"; exit 1; }
+          else
+            echo "ARTEFATO=$GITHUB_WORKSPACE/banco/main.sql" >> "$GITHUB_ENV"
+            export GOBIN="$RUNNER_TOOL_CACHE/pgschema/$VERSAO_PGSCHEMA"
+            go install "github.com/pgplex/pgschema@v$VERSAO_PGSCHEMA"
+            echo "$GOBIN" >> "$GITHUB_PATH"
+            if ! command -v psql >/dev/null || ! command -v pg_dump >/dev/null; then echo "::error::psql/pg_dump ausentes no runner"; exit 1; fi
+          fi
+      - name: Criar o temporário com o schema do alvo
+        env:
+          VAL_SENHA: ${{ secrets.VAL_SENHA }}
+          ALVO_SENHA: ${{ secrets.ALVO_SENHA }}
+        run: bash banco/banco_temporario.sh criar "$TEMPORARIO"
+      - name: Mesmo deploy do merge, no temporário
+        env:
+          MODO: prova
+          DB_HOST: ${{ vars.VAL_HOST }}
+          DB_PORTA: ${{ vars.VAL_PORTA }}
+          DB_USUARIO: ${{ vars.VAL_USUARIO }}
+          DB_SENHA: ${{ secrets.VAL_SENHA }}
+          BANCO_ROTULO: ${{ env.BANCO }}
+          PASTA: ${{ github.workspace }}/banco
+        run: DB_BANCO="$TEMPORARIO" PLANO_BANCO="${TEMPORARIO}_plano" bash banco/aplicar.sh
+      - name: Resumo no job
+        if: always()
+        run: if [ -f "$SAIDA/resumo.md" ]; then cat "$SAIDA/resumo.md" >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Prévia no PR
+        if: always()
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMERO: ${{ github.event.pull_request.number }}
+        run: python3 -I banco/comentar_pr.py --arquivo "$SAIDA/resumo.md"
+      - uses: actions/upload-artifact@v4 # fixe por SHA
+        if: always()
+        with:
+          name: relatorio-pr
+          path: relatorio
+          if-no-files-found: ignore
+      - name: Dropar o temporário
+        if: always() && env.TEMPORARIO != ''
+        env:
+          VAL_SENHA: ${{ secrets.VAL_SENHA }}
+        run: bash banco/banco_temporario.sh dropar "$TEMPORARIO"
+
+  # Deploy por ambiente: só na main (push ou disparo manual), nunca em PR. dev → hml → prd.
+  dev:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    uses: ./.github/workflows/db-deploy-ambiente.yml
+    with:
+      ambiente: dev # marcador do guard (__Environment)
+      environment: dev # environment do GitHub (aprovação e segredos)
+      liberar_perda: ${{ github.event_name == 'workflow_dispatch' && inputs.liberar_perda_de_dados }}
+    secrets: inherit
+
+  hml:
+    needs: dev
+    uses: ./.github/workflows/db-deploy-ambiente.yml
+    with:
+      ambiente: hml
+      environment: hml
+      liberar_perda: ${{ github.event_name == 'workflow_dispatch' && inputs.liberar_perda_de_dados }}
+    secrets: inherit
+
+  prd:
+    needs: hml
+    uses: ./.github/workflows/db-deploy-ambiente.yml
+    with:
+      ambiente: prd
+      environment: prd
+      liberar_perda: ${{ github.event_name == 'workflow_dispatch' && inputs.liberar_perda_de_dados }}
+    secrets: inherit

@@ -1,7 +1,7 @@
 {
   "name": "github-actions",
-  "description": "Gera e ajusta workflows do GitHub Actions (CI, imagem com varredura, deploy por ambiente com OIDC e aprovação) e diagnostica execuções com o gh CLI.",
-  "version": "0.1.0",
+  "description": "Gera e ajusta workflows do GitHub Actions (CI, imagem com varredura, deploy por ambiente com OIDC e aprovação, deploy declarativo de banco) e diagnostica execuções com o gh CLI.",
+  "version": "0.2.0",
   "author": {
     "name": "Gabriel Nunes Campos"
   },

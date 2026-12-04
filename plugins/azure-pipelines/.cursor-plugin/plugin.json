@@ -1,7 +1,7 @@
 {
   "name": "azure-pipelines",
   "description": "Gera e ajusta pipelines YAML do Azure DevOps (dotnet, node/front, python, java, go, sql, Docker, Terraform, deploy declarativo de banco, deploy com aprovação) e diagnostica execuções.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "author": {
     "name": "Gabriel Nunes Campos"
   },
