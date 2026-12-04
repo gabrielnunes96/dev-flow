@@ -22,9 +22,17 @@ Quatro camadas, sempre nesta ordem no deploy: **pré-deploy (única vez) → sch
 Como **motor de deploy declarativo**, não usar: **apgdiff** (perde identity em silêncio, rename vira DROP+ADD, quebra com o `pg_dump` atual) nem **pg-schema-diff** (plano inválido em mudança de retorno de function; serve só como *relatório* de risco). Flyway e grate são ferramentas de migração (outro paradigma): se o declarativo não servir ao projeto, grate foi a alternativa que convergiu na PoC — ver armadilhas em `achados-poc.md`. Recursos pagos (ex.: `dry-run` do Flyway) não entram na esteira sem decisão do projeto.
 
 ## Esteira
-O YAML concreto vem do adaptador de CI do perfil (`ci.provedor`); aqui ficam as regras.
-- **PR (validação obrigatória do PR, configurada na política de branch do provedor):** detectar bancos alterados com `git diff --name-only <merge-base>...HEAD` e `core.quotePath=false` (pastas com espaço) → criar `pr_<PR>_<banco>_<build>` com o schema do alvo → rodar **o mesmo** passo de deploy do pós-merge → diff temporário × alvo → comentário no PR (atualiza o mesmo comentário, não empilha) → **drop do temporário sempre, mesmo com falha** (passo com condição "sempre").
-- **Merge:** job de deploy no ambiente protegido (aprovação e restrição de branch do provedor) → guard de ambiente → backup → deploy → checagem de histórico/residual.
+O YAML concreto vem do adaptador de CI do perfil (`ci.provedor`; no Azure Pipelines, o modelo `db-deploy.yml` do plugin `azure-pipelines`); aqui ficam as regras. Os passos são scripts prontos em `../../templates/esteira/`, iguais em qualquer CI:
+- `banco_temporario.sh criar|dropar pr_<…>` — cria o temporário com o schema do alvo (sem dados; login só de leitura no alvo) ou dropa; recusa nome fora de `pr_*`.
+- `aplicar.sh` — o deploy, **o mesmo** no PR (`MODO=prova`) e em cada ambiente (`MODO=deploy`): guard e backup (só no deploy) → `pre-deploy/` → relatório + bloqueio de perda → schema → `seeds/` → `pos-deploy/` → convergência (um novo diff tem que sair vazio). Recusa `prova` fora de `pr_*`, `deploy` em `pr_*` e deploy sem backup.
+- `montar_schema_pg.py` — gera o arquivo único do PG na ordem de dependência, sem prefixo de schema em `nextval`.
+- `resumir_diff.py` — Markdown do relatório (DeployReport ou plano do pgschema) com perda de dados destacada; é o comentário do PR.
+
+Layout do banco no repositório: `<pasta>/schema` (o `.sqlproj` SDK-style, ou as subpastas do PG), `<pasta>/pre-deploy`, `<pasta>/seeds`, `<pasta>/pos-deploy` (scripts em ordem de nome). O `.sqlproj` fica em `schema/` porque o SDK inclui todo `.sql` da pasta dele.
+
+- **PR (validação obrigatória do PR, configurada na política de branch do provedor):** um pipeline por banco com filtro de caminho (se um pipeline cobrir vários bancos, detectar os alterados com `git diff --name-only <merge-base>...HEAD` e `core.quotePath=false`) → criar `pr_<PR>_<banco>_<build>` com o schema do alvo → `aplicar.sh` em modo prova → resumo comentado no PR (atualiza o mesmo comentário, não empilha) → **drop do temporário sempre, mesmo com falha** (passo com condição "sempre").
+- **Merge:** job de deploy no ambiente protegido (aprovação, lock exclusivo e restrição de branch do provedor) → `aplicar.sh` em modo deploy. Perda de dados só passa com a liberação explícita do run (`LIBERAR_PERDA=true`), que o aprovador já viu na prévia do PR.
+- O `pre-deploy/` roda antes do bloqueio de perda (o plano do PG só fica certo depois do rename): cada script dele tem que ser seguro sozinho e idempotente.
 - O PR nunca altera banco de homologação, demonstração ou produção.
 
 ## Escrever / alterar schema
@@ -64,6 +72,6 @@ Critério de aprovação: **o schema migrado é igual ao schema montado do zero 
 3. Seeds idempotentes (`MERGE` / `ON CONFLICT`), rodando depois do schema.
 4. Programáveis reaplicáveis; mudança de assinatura de function revisada junto das views dependentes.
 5. PG: arquivo de schema gerado (não editado), sem prefixo de schema em literal `nextval`, um schema por execução.
-6. Pipeline: validação obrigatória no PR, diff contra o merge-base com `core.quotePath=false`, drop do temporário mesmo com falha, guard de ambiente, backup antes do deploy, credencial só no job de deploy.
+6. Pipeline: validação obrigatória no PR, um pipeline por banco (ou diff contra o merge-base com `core.quotePath=false`), o mesmo `aplicar.sh` no PR e no deploy, drop do temporário mesmo com falha, guard de ambiente, backup antes do deploy, perda de dados só com liberação explícita do run, credencial só no job de deploy.
 7. Nada aponta para banco real fora do job de deploy aprovado; nenhum segredo em log.
 8. Se ferramenta de migração (grate/Flyway): arquivo de view dependente alterado junto (senão a view some com exit 0); script de única vez já aplicado não é editado.

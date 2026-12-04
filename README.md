@@ -101,7 +101,7 @@ python -I scripts/sincronizar_hosts.py --check
 | Plugin | O que traz |
 | --- | --- |
 | **azure-boards** | Item raiz e tasks a partir de `tarefas.json`, estados, descrição do card — limitado ao item raiz do perfil. |
-| **azure-pipelines** | YAML para dotnet, node/front, python, java, go, sql, Docker (ACR + Trivy), Terraform (plan em PR, apply com aprovação) e deploy por estágios; diagnóstico de execuções. |
+| **azure-pipelines** | YAML para dotnet, node/front, python, java, go, sql, Docker (ACR + Trivy), Terraform (plan em PR, apply com aprovação), deploy declarativo de banco (banco temporário no PR, deploy por ambiente com guard e bloqueio de perda de dados) e deploy por estágios; diagnóstico de execuções. |
 | **github-actions** | Workflows de CI, imagem no GHCR com varredura e deploy por environment com OIDC; diagnóstico com `gh`. |
 | **gitlab-ci** | `.gitlab-ci.yml` com verificação, testes, SAST/segredos, imagem e produção manual; diagnóstico com `glab`. |
 
@@ -124,7 +124,7 @@ python -I scripts/sincronizar_hosts.py --check
 | **stack-postgres** | Migrations, DDL sem travar (`CONCURRENTLY`, `NOT VALID`), `timestamptz`/`numeric`, `EXPLAIN`. |
 | **stack-mysql** | MySQL/MariaDB: DDL online, `utf8mb4` e collation, deadlocks, índices compostos. |
 | **stack-mongodb** | Modelagem por acesso, `$jsonSchema`, índices ESR, operadores atômicos, injeção de operador. |
-| **stack-db-deploy** | Deploy declarativo de banco em esteira: SqlPackage (dacpac) e pgschema, banco temporário `pr_*` no PR, `BlockOnPossibleDataLoss`, renames sem perda, seeds idempotentes, guard de ambiente; armadilhas de PoC. |
+| **stack-db-deploy** | Deploy declarativo de banco em esteira: SqlPackage (dacpac) e pgschema, banco temporário `pr_*` no PR, `BlockOnPossibleDataLoss`, renames sem perda, seeds idempotentes, guard de ambiente; armadilhas de PoC; scripts da esteira (aplicar, banco temporário, resumo do diff). |
 | **stack-redis** | Cache-aside com TTL, invalidação, locks com token, rate limit, streams, comandos proibidos. |
 
 ### Infraestrutura e sistema

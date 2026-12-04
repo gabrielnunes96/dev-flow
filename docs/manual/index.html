@@ -689,7 +689,7 @@ footer.end { color: var(--muted); font-size: .85rem; padding-top: 30px; }
   var PLUGINS = [
     { n: "fluxo", v: "0.6.1", c: "nucleo", d: "Processo completo: demanda, técnica, plano, tarefas, PR, depuração e arquitetura. Agentes, hooks, scripts e método de raciocínio.", s: "/fluxo:*" },
     { n: "azure-boards", v: "0.1.0", c: "ci", d: "Item raiz e tasks no Azure Boards a partir de tarefas.json, estados e descrição do card.", s: "/azure-boards:boards" },
-    { n: "azure-pipelines", v: "0.2.0", c: "ci", d: "YAML do Azure DevOps para dotnet, node, python, java, go, sql, Docker e Terraform; diagnóstico.", s: "/azure-pipelines:pipeline" },
+    { n: "azure-pipelines", v: "0.3.0", c: "ci", d: "YAML do Azure DevOps para dotnet, node, python, java, go, sql, Docker, Terraform e deploy declarativo de banco; diagnóstico.", s: "/azure-pipelines:pipeline" },
     { n: "github-actions", v: "0.1.0", c: "ci", d: "Workflows de CI, imagem no GHCR com varredura e deploy por environment com OIDC.", s: "/github-actions:actions" },
     { n: "gitlab-ci", v: "0.1.0", c: "ci", d: ".gitlab-ci.yml com testes, SAST, imagem e produção manual; diagnóstico com glab.", s: "/gitlab-ci:gitlab" },
     { n: "stack-dotnet", v: "0.2.0", c: "linguagem", k: "dotnet", r: ".NET", d: "ASP.NET Core, Nullable em DTOs, rotas obsoletas, testes de contrato com a API em memória.", s: "stack-dotnet:dotnet" },
@@ -704,7 +704,7 @@ footer.end { color: var(--muted); font-size: .85rem; padding-top: 30px; }
     { n: "stack-postgres", v: "0.2.0", c: "banco", k: "postgres", r: "PostgreSQL", d: "DDL sem travar (CONCURRENTLY, NOT VALID), timestamptz, numeric, EXPLAIN.", s: "stack-postgres:postgres" },
     { n: "stack-mysql", v: "0.2.0", c: "banco", k: "mysql", r: "MySQL / MariaDB", d: "DDL online, utf8mb4 e collation, deadlocks, índices compostos.", s: "stack-mysql:mysql" },
     { n: "stack-mongodb", v: "0.2.0", c: "banco", k: "mongodb", r: "MongoDB", d: "Modelagem por acesso, $jsonSchema, índices ESR, injeção de operador.", s: "stack-mongodb:mongodb" },
-    { n: "stack-db-deploy", v: "0.1.0", c: "banco", k: "db-deploy", r: "Deploy de banco", d: "Deploy declarativo com SqlPackage e pgschema: banco temporário no PR, perda de dados bloqueada, renames sem perda, seeds idempotentes, guard de ambiente.", s: "stack-db-deploy:db-deploy" },
+    { n: "stack-db-deploy", v: "0.2.0", c: "banco", k: "db-deploy", r: "Deploy de banco", d: "Deploy declarativo com SqlPackage e pgschema: banco temporário no PR, perda de dados bloqueada, renames sem perda, seeds idempotentes, guard de ambiente; scripts prontos da esteira.", s: "stack-db-deploy:db-deploy" },
     { n: "stack-redis", v: "0.2.0", c: "banco", k: "redis", r: "Redis", d: "Cache-aside com TTL, invalidação, locks com token, rate limit, streams.", s: "stack-redis:redis" },
     { n: "stack-docker", v: "0.2.0", c: "infra", k: "docker", r: "Docker", d: "Multi-stage, base fixada, não root, compose de dev, Trivy; Dockerfiles por stack.", s: "stack-docker:docker" },
     { n: "stack-kubernetes", v: "0.2.0", c: "infra", k: "kubernetes", r: "Kubernetes", d: "Probes, securityContext, rollout sem indisponibilidade, PDB, HPA, segredos externos.", s: "stack-kubernetes:kubernetes" },
