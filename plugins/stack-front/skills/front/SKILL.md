@@ -19,6 +19,7 @@ Versões com suporte, LTS e mudanças recentes: `../../referencias/atual.md` (ve
 ## Testar
 - `comandos.lint`, `comandos.teste` e `comandos.build` do perfil — os três verdes.
 - Teste de componente para a regra (renderiza o estado certo para loading/vazio/erro/sucesso; envia o payload certo).
+- Teste de componente com o DTO montado à mão não prova que o back manda aquele valor. Para cada estado de que a tela depende (inclusive `false`, vazio ou ausente), confira num teste do back ou no E2E que o valor chega assim. Campo opcional omitido quando é `false` some no caminho e a tela nunca mostra o estado.
 - E2E (Playwright etc.): esperar o estado observável (um item, um texto, um status na tela) em vez de um tempo fixo (`setTimeout`); a espera fixa passa sozinha e falha com a suíte inteira rodando.
 - **Verificação visual** (validacao.tipo = navegador): subir o dev server (`servico.py subir` ou `preview_start`), abrir no navegador embutido, executar o critério de aceite, conferir em desktop e mobile (`resize_window` preset mobile), sem erro no console (`read_console_messages`) e sem requisição falhando (`read_network_requests`). Registrar o que viu, não opinião.
 
