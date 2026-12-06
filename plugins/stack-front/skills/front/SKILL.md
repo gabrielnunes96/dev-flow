@@ -15,6 +15,8 @@ Versões com suporte, LTS e mudanças recentes: `../../referencias/atual.md` (ve
 - Textos visíveis no idioma do projeto; sem texto fixo onde o projeto usa i18n.
 - Formulários: validação no cliente espelhando a do back (mesmos obrigatórios), mensagens por campo, botão desabilitado durante o envio.
 - Segredos nunca no bundle (chaves só no back; variáveis `VITE_`/`NG_`/`NEXT_PUBLIC_` são públicas).
+- SVG inline repetido na tela (ícone, ilustração): ids de gradiente, `clipPath` e `filter` são globais no documento. Gere um prefixo por instância (React: `useId()` sem os caracteres fora de `[A-Za-z0-9_-]`, porque o formato muda entre versões) e use-o em todo `id` e `url(#…)`; teste que cada `url(#…)` resolve dentro do próprio `<svg>`.
+- Animação decorativa: só `transform` e `opacity`, parada em `prefers-reduced-motion` e pausada fora da tela (`IntersectionObserver`), com `aria-hidden` no desenho.
 
 ## Testar
 - `comandos.lint`, `comandos.teste` e `comandos.build` do perfil — os três verdes.
