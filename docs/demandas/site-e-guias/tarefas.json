@@ -14,9 +14,9 @@
         "CA-5"
       ],
       "validacao": "python -m unittest tests.test_markdown_site",
-      "estado": "andamento",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "336e888"
     },
     {
       "id": "T2",
