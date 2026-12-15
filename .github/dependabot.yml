@@ -1,0 +1,10 @@
+# Mantém as actions fixadas por SHA em dia: um PR por mês com todas as atualizações.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

@@ -1,0 +1,54 @@
+# CI do marketplace no GitHub: os mesmos passos do azure-pipelines.yml.
+# Sem segredos e só com leitura; nunca pull_request_target (rodaria código de fora com permissão do repositório).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # o histórico de versões do site sai do git
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          package-manager-cache: false
+
+      # antes dos testes, que também leem o conteúdo real: a mensagem daqui diz a página e o motivo
+      - name: Site de documentação (idiomas, links, catálogo e mídia)
+        run: python -I scripts/gerar_site.py --check
+
+      - name: Testes dos scripts
+        run: python -m unittest discover -s tests -v
+
+      - name: Estrutura do conhecimento das stacks
+        run: python -I scripts/atualizar_conhecimento.py --verificar --max-dias 0
+
+      - name: Manifestos dos hosts em dia
+        run: python -I scripts/sincronizar_hosts.py --check
+
+      - name: Validar marketplace e plugins
+        run: |
+          # versão exata (o Dependabot não cobre): suba aqui e no azure-pipelines.yml na revisão mensal
+          npm install -g @anthropic-ai/claude-code@2.1.347
+          claude plugin validate . --strict
+          for p in plugins/*; do claude plugin validate "$p" --strict; done
