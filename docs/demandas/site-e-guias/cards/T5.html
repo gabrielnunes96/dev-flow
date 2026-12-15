@@ -1,0 +1,26 @@
+<h3>Origem</h3>
+<p>Demanda site-e-guias, T5 — CA-8, CA-15 e CA-16 (RF-5, RN-6, RN-11; D-5).</p>
+
+<h3>Implementação (14/12/2026, commit 0b56acc)</h3>
+<ul>
+  <li><b>Direção visual</b> (design:designer): "caderno de bordo técnico" — verde-petróleo dos tokens do plugin design, âmbar só nos pontos de aprovação humana, fontes do sistema, trilho com nós como motivo; claro e escuro por <code>data-tema</code> com fallback do sistema; alto contraste e impressão.</li>
+  <li><b>Tema</b>: <code>estilo.css</code>, <code>tema-inicial.js</code> (anti-flash), <code>site.js</code> (tema persistido, menu móvel com <code>aria-expanded</code> e Esc, rolagem por teclado), favicon SVG; nada inline (CSP).</li>
+  <li><b>Home</b>: proposta, botões, fluxo da demanda com selos de aprovação e atalhos, a partir de convenções do <code>index.md</code>; conteúdo fora da convenção é preservado.</li>
+  <li><b>Vídeo</b>: movido para <code>docs/site/midia/</code>, com pôster, <code>preload="none"</code> e legenda; some da home sem o arquivo.</li>
+  <li><b>Mídia</b>: teto de 15 MB e barreira a metadados por estrutura (segmentos JPEG, chunks PNG, caixas MP4), também nas imagens do tema.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p>TestHomeEMidia (vídeo presente/ausente, metadados, estrutura da home, parsers) e peso da home &lt; 300 KB. Suíte: 257 testes passando.</p>
+
+<h3>Validação (local, 14/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Chamada</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>python -m unittest discover -s tests</td><td>OK</td><td>257 testes</td></tr>
+  <tr><td>python -I scripts/gerar_site.py --check</td><td>OK</td><td>sem erros</td></tr>
+  <tr><td>Chrome + Playwright + axe, 7 páginas × 360/1440 px × claro/escuro (file:// e HTTP)</td><td>OK</td><td>0 violação séria ou crítica; sem rolagem horizontal; 0 erro de console via HTTP</td></tr>
+  <tr><td>CA-15: guia pt-BR em tema escuro → English</td><td>OK</td><td>mesmo guia em inglês, tema escuro mantido</td></tr>
+  <tr><td>Menu móvel por teclado (Enter abre, Esc fecha e devolve o foco)</td><td>OK</td><td>aria-expanded coerente</td></tr>
+</table>
+<p>Em file:// a legenda .vtt não carrega (restrição do navegador); por HTTP carrega.</p>
+<p>Revisão: revisor (12 achados) e segurança (6, nenhum crítico/alto) — corrigidos; CSP da técnica endurecida (<code>img-src 'self'</code>).</p>
