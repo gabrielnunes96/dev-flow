@@ -767,7 +767,7 @@ class Gerador:
             if linhas:
                 lang = ' lang="pt-BR"' if idioma != "pt-BR" else ""
                 corpo = "".join(
-                    f'<tr><td><code>{e(c)}</code></td><td><code>{e(t)}</code>{" · " + r["obrigatorio"] if o else ""}</td>'
+                    f'<tr><td><code>{e(c)}</code></td><td><code{' class="opcoes"' if " | " in t else ""}>{e(t)}</code>{" · " + r["obrigatorio"] if o else ""}</td>'
                     f"<td{lang if d else ''}>{e(d)}</td></tr>" for c, t, o, d in linhas)
                 partes.append(f'<div class="tabela"><table><thead><tr><th>{r["campo"]}</th><th>{r["tipo"]}</th>'
                               f'<th>{r["descricao"]}</th></tr></thead><tbody>{corpo}</tbody></table></div>')
