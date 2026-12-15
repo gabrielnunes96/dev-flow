@@ -1,0 +1,22 @@
+<h3>Origem</h3>
+<p>Demanda site-e-guias, T10 — CA-17 (RF-12, RN-4).</p>
+
+<h3>Implementação (15/12/2026, commit cc315eb)</h3>
+<ul>
+  <li><code>.github/workflows/ci.yml</code>: em todo PR e em push para main, os mesmos passos do <code>azure-pipelines.yml</code>; só leitura, sem segredo, sem credencial no checkout.</li>
+  <li>Verificação do site antes dos testes nos dois CIs, para a mensagem dizer a página e o motivo.</li>
+  <li>Actions por SHA de 40 caracteres também no <code>conhecimento.yml</code>; <code>dependabot.yml</code> mensal; Claude Code em versão exata nos dois CIs.</li>
+  <li>Azure: <code>set -e</code> na validação dos plugins (antes, só o último plugin contava).</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>tests/test_workflows.py</code>: SHA, gatilhos, permissões de escrita por lista, expressão dentro de <code>run</code>, segredos, espelho entre os CIs. Conferido com 10 mutações, todas detectadas. Suíte: 283 testes passando.</p>
+
+<h3>Validação (local, 15/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Chamada</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>Todos os passos do ci.yml, na máquina</td><td>OK</td><td>códigos 0</td></tr>
+  <tr><td>Página só em pt-BR</td><td>OK</td><td>gerar_site.py --check sai 1 e nomeia a página</td></tr>
+  <tr><td>Execução no GitHub</td><td>Pendente</td><td>roda no primeiro pull request</td></tr>
+</table>
+<p>Revisão: seguranca — nenhum achado crítico ou alto; 4 médios e 5 baixos, tratados (ci.arquivos do perfil fica na T11).</p>
