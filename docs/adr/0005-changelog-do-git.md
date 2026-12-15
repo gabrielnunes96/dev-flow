@@ -1,6 +1,6 @@
 # 0005. Derivar o changelog do histórico git do marketplace
 
-> Situação: **proposta** · Demanda: `site-e-guias`
+> Situação: **aceita em 14/12/2026** · Demanda: `site-e-guias`
 
 ## Contexto
 RF-9 e CA-13; RN-1 (fonte única); o `actions/checkout` padrão é raso; o `--check` roda sem rede. A regra do repositório é subir `version` ao publicar (CLAUDE.md).

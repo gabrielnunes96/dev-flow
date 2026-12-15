@@ -1,6 +1,6 @@
 # 0001. Converter Markdown com subconjunto próprio e escape total
 
-> Situação: **proposta** · Demanda: `site-e-guias`
+> Situação: **aceita em 14/12/2026** · Demanda: `site-e-guias`
 
 ## Contexto
 RN-5 proíbe pacotes fora da biblioteca padrão; o conteúdo vai para página pública com CSP estrita (sem script inline); CA-10 precisa reconhecer os H2. Hoje o manual é HTML escrito à mão (`docs/manual/index.html`, 72 KB).

@@ -1,6 +1,6 @@
 # 0004. Buscar no cliente com índice .js por idioma carregado sob demanda
 
-> Situação: **proposta** · Demanda: `site-e-guias`
+> Situação: **aceita em 14/12/2026** · Demanda: `site-e-guias`
 
 ## Contexto
 RF-10 e CA-14: busca sem servidor e sem `fetch`; home abaixo de 300 KB; ~40 páginas por idioma.

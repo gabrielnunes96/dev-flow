@@ -1,6 +1,6 @@
 # 0002. Manter conteúdo bilíngue em árvores paralelas e catálogo traduzido em JSON
 
-> Situação: **proposta** · Demanda: `site-e-guias`
+> Situação: **aceita em 14/12/2026** · Demanda: `site-e-guias`
 
 ## Contexto
 RN-2 e RN-3 tornam erro a falta de tradução; RF-11 exige trocar de idioma para a mesma página; a biblioteca padrão não lê YAML; as skills continuam só em pt-BR.

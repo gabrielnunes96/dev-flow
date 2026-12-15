@@ -1,6 +1,6 @@
 # Site de documentação e guias de princípios — Especificação técnica
 
-> Demanda: `site-e-guias` · Base: funcional v1 · 14/12/2026 · Situação: **rascunho**
+> Demanda: `site-e-guias` · Base: funcional v1 · 14/12/2026 · Situação: **aprovada em 14/12/2026**
 
 ## 1. Visão da solução
 Um gerador só com biblioteca padrão lê conteúdo Markdown bilíngue e os manifestos do marketplace e grava um site estático em `_site/` (não versionado). O CI do GitHub verifica o site em todo PR; em `main`, um workflow gera de novo e envia à VM por rsync com chave restrita; o Caddy serve a pasta com HTTPS e cabeçalhos de segurança.
@@ -150,7 +150,7 @@ Modelo de ameaças do especialista `seguranca` (STRIDE, 14 itens). Mitigações 
 | R-12 | Tema em `file://` no Firefox: cada arquivo pode ser uma origem para `localStorage` | Aceitar; parâmetro na URL | Aceitar; CA-15 medido por HTTP e no Chromium em `file://` |
 | R-13 | rrsync `-wo` depende do rsync ≥ 3.2.x na VM; o que ocupa 80/443 (D-4) | — | `LEIAME.md` confere `rsync --version` antes; Caddyfile com variantes a/b/c |
 | R-14 | Mudança de plugin sem bump não aparece no changelog | Complementar com `git log -- plugins/<n>` | Não complementar: a regra do repositório é subir versão ao publicar |
-| D-5 | Vídeo no git cresce o repositório a cada troca | Versionar `.mp4` com teto; manter fora do git e enviar à VM à parte (rsync exclui `midia/video/`) | **Decisão do mantenedor** (pergunta) |
+| D-5 | Vídeo no git cresce o repositório a cada troca | Versionar `.mp4` com teto; manter fora do git e enviar à VM à parte (rsync exclui `midia/video/`) | Versionar em `docs/site/midia/` com teto de 15 MB checado pelo `--check` (aprovação sem escolha explícita; site autocontido e igual em `file://`). Trocar depois é barato: mover para fora e excluir `midia/video/` do rsync |
 | D-6 | Referência do perfil em inglês | Traduzir as 17 propriedades em `catalogo.json`; mostrar a descrição em pt-BR | Traduzir (RN-2: toda página nos dois idiomas) |
 
 ## 10. Implantação e rollback

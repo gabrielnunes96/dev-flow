@@ -1,6 +1,6 @@
 # 0007. Publicar por rsync com chave restrita (rrsync) e servir com Caddy
 
-> Situação: **proposta** · Demanda: `site-e-guias`
+> Situação: **aceita em 14/12/2026** · Demanda: `site-e-guias`
 
 ## Contexto
 RN-9, RN-10, CA-18 e CA-19. A VM Oracle já roda outra aplicação do mantenedor; não se sabe o que ocupa 80/443 (D-4). Uma chave de deploy vazada não pode dar shell nem acesso à outra aplicação.

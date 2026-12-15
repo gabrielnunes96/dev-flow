@@ -1,6 +1,6 @@
 # 0006. Organizar o gerador em dois módulos em scripts/ e o tema em docs/site/
 
-> Situação: **proposta** · Demanda: `site-e-guias`
+> Situação: **aceita em 14/12/2026** · Demanda: `site-e-guias`
 
 ## Contexto
 O padrão do repositório é um script por comando em `scripts/` com vizinhos por `sys.path.insert` (`scripts/sincronizar_hosts.py`); RN-12 pede página nova sem editar template.

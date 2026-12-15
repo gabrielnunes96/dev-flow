@@ -1,6 +1,6 @@
 # 0003. Gerar arquivos .html com links relativos e sem script inline
 
-> Situação: **proposta** · Demanda: `site-e-guias`
+> Situação: **aceita em 14/12/2026** · Demanda: `site-e-guias`
 
 ## Contexto
 RN-6: o site abre de `file://`, onde não há `index.html` implícito nem `fetch`. A CSP do servidor não tem `unsafe-inline`.
