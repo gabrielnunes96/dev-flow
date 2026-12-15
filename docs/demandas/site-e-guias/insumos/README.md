@@ -31,7 +31,7 @@ comando de voz (alvos grandes, rótulos visíveis iguais ao nome acessível, nad
 - Consequência: variante **b** da ADR 0007 — o site entra como mais um bloco de site nesse Caddy, servindo
   `/srv/dev-flow-site` montada no contêiner como somente leitura; o deploy faz rsync para essa pasta.
   Mexer no Caddyfile e no compose da outra aplicação é feito pelo humano.
-- Domínio do site (D-3, decidido em 14/12): subdomínio novo no DuckDNS, sugestão `devflow-docs.duckdns.org`
+- Domínio do site (D-3, decidido em 14/12): `devflow-docs.duckdns.org`, criado no DuckDNS e já resolvendo para a VM
   (`devflow` e `dev-flow` já resolvem para outros IPs). O mantenedor cria o nome em duckdns.org e o aponta para o IP
   da VM; a VM não atualiza IP sozinha (`vm.sh dominio` roda à mão), então o IP fica fixo. No Caddyfile vira um
   bloco próprio, separado do `{$DOMINIO}` do ToFalany.
