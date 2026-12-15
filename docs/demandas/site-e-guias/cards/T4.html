@@ -1,0 +1,21 @@
+<h3>Origem</h3>
+<p>Demanda site-e-guias, T4 — CA-13 (RF-9; ADR 0005).</p>
+
+<h3>Implementação (14/12/2026, commit 1c606ca)</h3>
+<ul>
+  <li><code>&lt;idioma&gt;/changelog.html</code>: por plugin, cada mudança de <code>version</code> no <code>marketplace.json</code>, com data (UTC), assunto e link do commit; sem e-mail de autor.</li>
+  <li><code>git log --first-parent --reverse --format=%H%x09%ct%x09%s</code> + <code>git show</code> por commit; variáveis <code>GIT_*</code> herdadas descartadas; commit antigo com JSON ilegível é ignorado.</li>
+  <li>Versão ainda sem commit aparece no topo como "versão atual". Sem git, fora do repositório ou com clone raso: só versões atuais, com aviso no stderr, sem reprovar o <code>--check</code>.</li>
+  <li>ADR 0005 e técnica atualizados (<code>%ct</code> em UTC, <code>--first-parent</code>).</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p>TestChangelog com repositório git temporário: versões, data UTC, assunto escapado, sem e-mail, JSON estranho, determinismo, merge pelo primeiro pai, clone raso e ausência de git. Suíte: 247 testes passando.</p>
+
+<h3>Validação (local, 14/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Chamada</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>python -m unittest discover -s tests</td><td>OK</td><td>247 testes</td></tr>
+  <tr><td>python -I scripts/gerar_site.py --check</td><td>OK</td><td>8 páginas, 12 arquivos</td></tr>
+</table>
+<p>Revisão: revisor — 7 achados (3 médios, 4 menores), corrigidos; plugin que sai e volta na mesma versão sem entrada nova ficou registrado no ADR como comportamento esperado.</p>

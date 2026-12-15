@@ -71,9 +71,9 @@
         "CA-13"
       ],
       "validacao": "python -m unittest discover -s tests && python -I scripts/gerar_site.py --check",
-      "estado": "andamento",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "1c606ca"
     },
     {
       "id": "T5",
