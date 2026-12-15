@@ -1,0 +1,20 @@
+<h3>Origem</h3>
+<p>Demanda site-e-guias, T9 — CA-12 (RF-8).</p>
+
+<h3>Implementação (15/12/2026, commit 8b606ed)</h3>
+<ul>
+  <li><code>about.md</code> nos dois idiomas, só com os dados dos insumos (D-1): trajetória, projetos públicos, links e foto sem metadados (<code>docs/site/midia/autor.jpg</code>).</li>
+  <li><code>contribuir.md</code> nos dois idiomas: como adicionar página e tradução, Markdown aceito, catálogo, mídia sem metadados e como conferir.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p>As duas páginas existem e estão no menu nos dois idiomas; about com nome e foto, sem e-mail nem telefone. Suíte: 260 testes passando.</p>
+
+<h3>Validação (local, 15/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Chamada</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>python -m unittest discover -s tests</td><td>OK</td><td>260 testes</td></tr>
+  <tr><td>python -I scripts/gerar_site.py --check</td><td>OK</td><td>30 páginas</td></tr>
+  <tr><td>Chrome, about e contribuir a 1300 px</td><td>OK</td><td>foto, menu e blocos de código legíveis</td></tr>
+</table>
+<p>Revisão: revisor — 6 achados (nenhum grave), tratados.</p>
