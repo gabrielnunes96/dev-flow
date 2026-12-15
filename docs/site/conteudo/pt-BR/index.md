@@ -7,7 +7,7 @@ tipo: pagina
 ---
 Você explica a demanda em texto; o dev-flow conduz o resto até o pull request e a pipeline — especificação funcional e técnica, plano, implementação tarefa a tarefa, revisão, segurança e validação no ambiente — com você aprovando cada passo e proteções que não dependem da memória do modelo.
 
-[Ver os plugins](catalogo.md) [Referência do perfil](perfil.md)
+[Comece aqui](comece-aqui.md) [Ver os plugins](catalogo.md)
 
 ## O caminho de uma demanda
 
@@ -19,6 +19,8 @@ Você explica a demanda em texto; o dev-flow conduz o resto até o pull request 
 
 ## Por onde seguir
 
+- [Ciclo de uma demanda](guias/ciclo-da-demanda.md): cada etapa, o que ela gera e onde você aprova.
+- [Dia a dia](guias/dia-a-dia.md): os comandos e os pedidos mais usados.
 - [Catálogo de plugins](catalogo.md): o núcleo, os rastreadores e CI, as stacks e os extras.
 - [Referência do perfil](perfil.md): o `.claude/projeto.json` campo a campo.
 - [Histórico de versões](changelog.md): o que mudou em cada plugin.

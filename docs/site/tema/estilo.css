@@ -517,6 +517,43 @@ main pre > code { background: none; border: 0; padding: 0; font-size: inherit; }
 /* Shell e config destacam-se pouco; a cor da borda marca o tipo de bloco */
 main pre:has(> code.lang-bash), main pre:has(> code.lang-sh), main pre:has(> code.lang-powershell) { border-left-color: var(--cor-texto-suave); }
 
+/* Botão de copiar (site.js): acima do bloco, sem cobrir o código */
+.bloco-codigo { margin: 0 0 var(--espaco-5); }
+.bloco-codigo > pre { margin: 0; }
+.copiar {
+  display: block;
+  min-height: var(--alvo);
+  margin: 0 0 var(--espaco-1) auto;
+  padding: 0 var(--espaco-4);
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-p);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: var(--peso-medio) var(--texto-sm) / 1.2 var(--fonte-texto);
+  cursor: pointer;
+}
+.copiar:hover { background: var(--cor-sutil); }
+
+/* Montador de instalação (montador.js): só aparece quando o script carregou */
+.montador { display: none; }
+.js-montador .montador { display: block; }
+.montador fieldset { margin: 0 0 var(--espaco-4); padding: var(--espaco-2) var(--espaco-4) var(--espaco-3); border: var(--linha); border-radius: var(--raio-m); }
+.montador legend { padding: 0 var(--espaco-2); font-weight: var(--peso-forte); }
+.montador .opcoes { display: flex; flex-wrap: wrap; gap: 0 var(--espaco-5); }
+.montador .opcoes label { display: inline-flex; align-items: center; gap: var(--espaco-2); min-height: var(--alvo); cursor: pointer; }
+.montador input[type="checkbox"] { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--cor-acento); }
+.montador .campo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-3); margin: 0 0 var(--espaco-4); }
+.montador .campo label { font-weight: var(--peso-forte); }
+.montador select {
+  min-height: var(--alvo);
+  padding: 0 var(--espaco-3);
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-p);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+}
+
 /* Tabelas: rolagem própria (site.js torna focável quando rola) */
 .tabela {
   margin: 0 0 var(--espaco-5);
@@ -818,7 +855,7 @@ body.escolha-idioma a:hover { border-color: var(--cor-acento); background: var(-
     color-scheme: light;
   }
   body { font-size: 11pt; background: #fff; }
-  .pular, .busca, .ferramentas, .lateral, figure.video, .acoes { display: none !important; }
+  .pular, .busca, .ferramentas, .lateral, .copiar, .montador, figure.video, .acoes { display: none !important; }
   .topo { position: static; min-height: 0; padding: 0 0 var(--espaco-2); border-bottom: 1px solid #000; }
   .corpo { display: block; }
   main { max-width: none; padding: var(--espaco-4) 0 0; }

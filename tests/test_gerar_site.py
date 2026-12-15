@@ -681,6 +681,37 @@ class TestSiteDoRepositorio(unittest.TestCase):
             self.assertIn("gerar_site.py --check", self.arquivos[f"{idioma}/contribuir.html"].decode())
             self.assertNotRegex(about, r"[\w.+-]+@[\w-]+\.\w+|\(?\d{2}\)?\s?9?\d{4}-\d{4}")  # sem e-mail nem telefone
 
+    def test_toda_secao_do_manual_antigo_tem_pagina(self):  # CA-9: tabela de correspondência do plano
+        with open(os.path.join(RAIZ_REPO, "docs", "demandas", "site-e-guias", "03-plano.md"), encoding="utf-8") as f:
+            tabela = f.read().split("## Correspondência do manual", 1)[1].split("\n## ", 1)[0]
+        linhas = re.findall(r"^\| [^|]+ \(`(\w+)`\) \| ([^|]+) \|$", tabela, re.M)
+        marcas = {  # um trecho de cada seção do manual que tem de estar nos dois idiomas
+            "inicio": "Você|You", "instalar": "plugin install fluxo@dev-flow", "montador": 'class="montador"',
+            "iniciar": "cloud-init", "demanda": "/fluxo:entregar", "tarefa": "plano.py proxima", "bugs": "git bisect",
+            "arquitetura": "docs/arquitetura.md", "diaadia": "/fluxo:daily", "agentes": "fluxo:depurador",
+            "catalogo": "stack-terraform", "perfil": "pare_e_pergunte", "cicd": "glab ci trace", "protecoes": "--mirror",
+            "raciocinio": "overengineering", "conhecimento": "endoflife.date", "problemas": "jenkins", "glossario": "STRIDE"}
+        self.assertEqual(list(marcas), [secao for secao, _ in linhas])
+        for secao, destino in linhas:
+            paginas = re.findall(r"`([\w/-]+)`", destino)
+            self.assertTrue(paginas, secao)
+            for idioma in gerar_site.IDIOMAS:
+                juntas = "".join(self.arquivos[f"{idioma}/{x}.html"].decode() for x in paginas)
+                self.assertRegex(juntas, "|".join(map(re.escape, marcas[secao].split("|"))), (secao, idioma))
+                for pagina_do_site in paginas:
+                    self.assertIn(pagina_do_site, self.g.paginas[idioma], (secao, idioma))
+                    texto = re.sub(r"<[^>]+>", "", self.g.paginas[idioma][pagina_do_site].html)
+                    self.assertGreater(len(texto), 500, (pagina_do_site, idioma))  # página com conteúdo, não marcador
+
+    def test_rotulos_que_o_site_js_usa_estao_na_pagina(self):
+        for idioma, copiar in (("pt-BR", "Copiar"), ("en", "Copy")):
+            texto = self.arquivos[f"{idioma}/comece-aqui.html"].decode()
+            principal = re.search(r"<main\b[^>]*>", texto).group(0)
+            self.assertIn(f'data-copiar="{copiar}"', principal)
+            self.assertRegex(principal, r'data-copiado="[^"]+" data-selecionado="[^"]+"')
+            self.assertIn('<p id="aviso" class="so-leitor" role="status"></p>', texto)
+            self.assertIn("<noscript><p>", texto)
+
     def test_guias_sem_numero_de_versao(self):  # CA-11, RN-8: versão fica no atual.md
         versao = re.compile(
             r"(?<![\w./-])v?\d+\.\d+(?:\.\d+)?(?![\w.]*\.(?:md|html|py|json|yml))(?!\d)"  # 3.12, v2.0

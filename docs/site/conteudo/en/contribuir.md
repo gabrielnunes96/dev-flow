@@ -39,6 +39,8 @@ Language or framework versions do not go into guide text: point to the stack's `
 
 ## Catalog and translations
 
+A paragraph with only `{{montador}}` becomes the install builder, with options taken from the catalog.
+
 The catalog, the profile reference and the version history are generated. A new plugin, skill or agent requires:
 
 - the English description in `docs/site/conteudo/en/catalogo.json` (key `<plugin>`, `<plugin>/skill/<name>` or `<plugin>/agente/<name>`);

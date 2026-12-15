@@ -52,19 +52,34 @@ GIT = "git"  # trocado nos testes para simular máquina sem git
 MARCADOR = ".gerado-por-gerar_site"  # gravar só apaga pasta de saída com este arquivo
 TIPOS = {"pagina", "guia", "principio"}
 CAMPOS = ("titulo", "descricao", "secao", "ordem", "tipo")
+MARCA_MONTADOR = "{{montador}}"  # parágrafo do Markdown trocado pelo montador de instalação (_montador)
+TEXTOS_MONTADOR = {
+    "pt-BR": {"ci": "CI/CD", "nenhum": "Nenhum por enquanto", "extra": "Rastreador e extras",
+              "comandos": "1. Comandos de instalação", "perfil": "2. Começo do .claude/projeto.json",
+              "settings": "3. .claude/settings.json do time (opcional)",
+              "atualizado": "Comandos atualizados:",
+              "sem_js": "O montador precisa de JavaScript. Sem ele, use os comandos acima e escolha os plugins no catálogo."},
+    "en": {"ci": "CI/CD", "nenhum": "None for now", "extra": "Tracker and extras",
+           "comandos": "1. Install commands", "perfil": "2. Start of .claude/projeto.json",
+           "settings": "3. Team .claude/settings.json (optional)",
+           "atualizado": "Commands updated:",
+           "sem_js": "The builder needs JavaScript. Without it, use the commands above and pick the plugins in the catalog."},
+}
 PRINCIPIO_H2 = {
     "pt-BR": ("O que é", "Por que no dev-flow", "Quando não aplicar", "Onde o fluxo garante"),
     "en": ("What it is", "Why dev-flow does it", "When not to apply", "Where the flow enforces it"),
 }
 TEXTOS = {
     "pt-BR": {"outro": "English", "nome": "Manual do dev-flow", "menu": "Navegação", "pular": "Pular para o conteúdo",
-              "tema": "Tema escuro", "abrir_menu": "Menu", "busca": "Buscar", "busca_achados": "Páginas encontradas: {n}",
+              "tema": "Tema escuro", "abrir_menu": "Menu", "copiar": "Copiar", "copiado": "Copiado",
+              "copiar_selecionado": "Selecionado: use Ctrl+C", "busca": "Buscar", "busca_achados": "Páginas encontradas: {n}",
               "busca_achados_corte": "Páginas encontradas: {n}. Mostrando as {m} primeiras.",
               "busca_carregando": "Carregando a busca…",
               "busca_vazio": "Nada encontrado. Tente outra palavra ou só o começo dela.",
               "busca_erro": "Não foi possível carregar a busca. Use o menu para navegar."},
     "en": {"outro": "Português", "nome": "dev-flow manual", "menu": "Navigation", "pular": "Skip to content",
-           "tema": "Dark theme", "abrir_menu": "Menu", "busca": "Search", "busca_achados": "Pages found: {n}",
+           "tema": "Dark theme", "abrir_menu": "Menu", "copiar": "Copy", "copiado": "Copied",
+           "copiar_selecionado": "Selected: press Ctrl+C", "busca": "Search", "busca_achados": "Pages found: {n}",
            "busca_achados_corte": "Pages found: {n}. Showing the first {m}.",
            "busca_carregando": "Loading the search…",
            "busca_vazio": "Nothing found. Try another word or just the beginning of it.",
@@ -554,6 +569,11 @@ class Gerador:
                                 *self._html_catalogo(idioma, texto))
             self._pagina_gerada(idioma, "perfil", SCHEMA, r["perfil"], 901,
                                 *self._html_perfil(idioma, schema, texto))
+        ci = schema.get("properties", {}).get("ci", {}).get("properties", {}).get("provedor", {}).get("enum", [])
+        for idioma in IDIOMAS:
+            for p in self.paginas[idioma].values():
+                if f"<p>{MARCA_MONTADOR}</p>" in p.html:
+                    p.html = p.html.replace(f"<p>{MARCA_MONTADOR}</p>", self._montador(p, ci), 1)
         historico = self.historico()
         for idioma in IDIOMAS:
             self._pagina_gerada(idioma, "changelog", MARKETPLACE, REFERENCIA[idioma]["changelog"], 902,
@@ -637,6 +657,31 @@ class Gerador:
         campos = {"titulo": titulo, "descricao": descricao, "secao": REFERENCIA[idioma]["secao"],
                   "ordem": str(ordem), "tipo": "pagina"}
         self.paginas[idioma][caminho] = Pagina(idioma, caminho, fonte, campos, "", corpo, ids, [])
+
+    def _montador(self, p: Pagina, provedores: list) -> str:
+        """Formulário com as stacks, o CI e os extras do catálogo; montador.js gera os textos para copiar."""
+        t, e = TEXTOS_MONTADOR[p.idioma], html.escape
+
+        def opcoes(legenda, nome, valores):
+            itens = "".join(f'<label><input type="checkbox" name="{nome}" value="{e(v)}"> {e(v)}</label>' for v in valores)
+            return f'<fieldset><legend>{e(legenda)}</legend><div class="opcoes">{itens}</div></fieldset>' if itens else ""
+
+        partes = []
+        for grupo in ("linguagem", "banco", "infra"):
+            stacks = [x["nome"].removeprefix("stack-") for x in self.plugins
+                      if x["grupo"] == grupo and x["nome"].startswith("stack-")]
+            partes.append(opcoes(ROTULOS_GRUPO[grupo][p.idioma], "stack", stacks))
+        cis = [x["nome"] for x in self.plugins if x["grupo"] == "ci" and x["nome"] in provedores]
+        lista = "".join(f'<option value="{e(c)}">{e(c)}</option>' for c in cis)
+        partes.append(f'<div class="campo"><label for="montador-ci">{t["ci"]}</label><select id="montador-ci" name="ci">'
+                      f'<option value="nenhum">{e(t["nenhum"])}</option>{lista}</select></div>')
+        partes.append(opcoes(t["extra"], "extra", [x["nome"] for x in self.plugins
+                                                   if x["grupo"] in ("ci", "extra") and x["nome"] not in cis]))
+        saidas = "".join(f'<h3>{e(t[k])}</h3><div id="montador-{k}"><pre><code></code></pre></div>'
+                         for k in ("comandos", "perfil", "settings"))
+        return (f'<noscript><p>{e(t["sem_js"])}</p></noscript>'
+                f'<div class="montador"><form data-atualizado="{e(t["atualizado"])}">{"".join(partes)}</form><div class="montador-saida">{saidas}</div></div>'
+                f'<script src="{_rel(p.saida, "tema/montador.js")}" defer></script>')
 
     def _html_catalogo(self, idioma, texto):
         r, e = REFERENCIA[idioma], html.escape
@@ -747,7 +792,7 @@ class Gerador:
                     "rotulo_abrir_menu": TEXTOS[idioma]["abrir_menu"],
                     "pular": TEXTOS[idioma]["pular"],
                     "rotulo_busca": TEXTOS[idioma]["busca"],
-                    **{k: html.escape(v) for k, v in TEXTOS[idioma].items() if k.startswith("busca_")},
+                    **{k: html.escape(v) for k, v in TEXTOS[idioma].items() if k.startswith(("busca_", "copia"))},
                     "indice_busca": html.escape(_rel(p.saida, f"{idioma}/busca-indice.js")),
                     "base_idioma": html.escape(_rel(p.saida, f"{idioma}/x")[:-1]),
                     "conteudo": self._home(p) if p.caminho == "index" else p.html,

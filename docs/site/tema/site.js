@@ -2,6 +2,7 @@
 // - Botão de tema: alterna claro/escuro e persiste em localStorage "devflow-tema". Escolher o mesmo
 //   tema do sistema apaga a escolha (volta a seguir o sistema).
 // - Menu: em telas < 64rem o menu lateral recolhe; o botão controla com aria-expanded. Sem JS, menu sempre aberto.
+// - Blocos de código ganham o botão de copiar.
 // - Blocos de código e tabelas com rolagem horizontal ganham tabindex para rolar pelo teclado.
 (function () {
   "use strict";
@@ -59,6 +60,39 @@
         abrirMenu(false);
         botaoMenu.focus();
       }
+    });
+  }
+
+  // ---------- copiar blocos de código ----------
+  var principal = document.querySelector("main");
+  var rotuloCopiar = principal && principal.getAttribute("data-copiar");
+  var aviso = document.getElementById("aviso");  // região viva da página, lida por leitor de tela
+  function selecionar(alvo) {  // sem acesso à área de transferência: deixa o texto selecionado para Ctrl+C
+    var faixa = document.createRange(), selecao = window.getSelection();
+    faixa.selectNodeContents(alvo);
+    selecao.removeAllRanges();
+    selecao.addRange(faixa);
+  }
+  if (rotuloCopiar) {
+    Array.prototype.forEach.call(principal.querySelectorAll("pre"), function (pre) {
+      var caixa = document.createElement("div"), botao = document.createElement("button"), volta = null;
+      caixa.className = "bloco-codigo";
+      botao.type = "button";
+      botao.className = "copiar";
+      botao.textContent = rotuloCopiar;
+      function avisar(atributo) {
+        botao.textContent = principal.getAttribute(atributo);
+        if (aviso) aviso.textContent = botao.textContent;
+        window.clearTimeout(volta);
+        volta = window.setTimeout(function () { botao.textContent = rotuloCopiar; if (aviso) aviso.textContent = ""; }, 2000);
+      }
+      botao.addEventListener("click", function () {
+        var falha = function () { selecionar(pre); avisar("data-selecionado"); };
+        if (!navigator.clipboard) { falha(); return; }
+        navigator.clipboard.writeText(pre.textContent.replace(/\n$/, "")).then(function () { avisar("data-copiado"); }, falha);
+      });
+      pre.parentNode.insertBefore(caixa, pre);
+      caixa.append(botao, pre);
     });
   }
 

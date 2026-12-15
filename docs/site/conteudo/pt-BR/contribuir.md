@@ -39,6 +39,8 @@ Versão de linguagem ou framework não vai no texto dos guias: aponte para o `at
 
 ## Catálogo e traduções
 
+Um parágrafo só com `{{montador}}` vira o montador de instalação, com as opções tiradas do catálogo.
+
 Catálogo, referência do perfil e histórico de versões são gerados. Plugin, skill ou agente novo exige:
 
 - a descrição em inglês em `docs/site/conteudo/en/catalogo.json` (chave `<plugin>`, `<plugin>/skill/<nome>` ou `<plugin>/agente/<nome>`);

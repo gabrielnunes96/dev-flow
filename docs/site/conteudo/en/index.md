@@ -7,7 +7,7 @@ tipo: pagina
 ---
 You explain the request in plain text; dev-flow drives the rest to the pull request and the pipeline — functional and technical specs, plan, task-by-task implementation, review, security and validation in the environment — with you approving each step and safeguards that do not depend on the model's memory.
 
-[See the plugins](catalogo.md) [Profile reference](perfil.md)
+[Get started](comece-aqui.md) [See the plugins](catalogo.md)
 
 ## The path of a request
 
@@ -19,6 +19,8 @@ You explain the request in plain text; dev-flow drives the rest to the pull requ
 
 ## Where to go next
 
+- [The path of a request](guias/ciclo-da-demanda.md): each step, what it produces and where you approve.
+- [Day to day](guias/dia-a-dia.md): the most used commands and requests.
 - [Plugin catalog](catalogo.md): the core, trackers and CI, stacks and extras.
 - [Profile reference](perfil.md): `.claude/projeto.json` field by field.
 - [Version history](changelog.md): what changed in each plugin.

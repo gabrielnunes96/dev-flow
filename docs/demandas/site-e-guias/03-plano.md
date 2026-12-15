@@ -47,7 +47,7 @@
 | CI/CD (`cicd`) | `guias/ci-cd` |
 | Proteções (`protecoes`) | `guias/protecoes` |
 | Método de raciocínio (`raciocinio`) | `guias/metodo-de-raciocinio` |
-| Conhecimento atual (`conhecimento`) | `principios/conhecimento-sempre-atual` |
+| Conhecimento atual (`conhecimento`) | `principios/conhecimento-sempre-atual` + `guias/conceitos` (custo e modelos) |
 | Problemas comuns (`problemas`) | `guias/problemas-comuns` |
 | Glossário (`glossario`) | `guias/glossario` |
 
