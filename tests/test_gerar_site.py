@@ -703,6 +703,16 @@ class TestSiteDoRepositorio(unittest.TestCase):
                     texto = re.sub(r"<[^>]+>", "", self.g.paginas[idioma][pagina_do_site].html)
                     self.assertGreater(len(texto), 500, (pagina_do_site, idioma))  # página com conteúdo, não marcador
 
+    def test_manual_antigo_removido_e_docs_apontam_para_o_site(self):  # CA-20
+        for legado in ("docs/manual", "docs/gerar_manual.py", "docs/manual-dev-flow.pdf"):
+            self.assertFalse(os.path.exists(os.path.join(RAIZ_REPO, *legado.split("/"))), legado)
+        for doc in ("README.md", "CLAUDE.md"):
+            with open(os.path.join(RAIZ_REPO, doc), encoding="utf-8") as f:
+                texto = f.read()
+            self.assertNotRegex(texto, r"docs/manual|gerar_manual", doc)
+            self.assertIn("https://devflow-docs.duckdns.org", texto, doc)
+            self.assertIn("scripts/gerar_site.py", texto, doc)
+
     def test_rotulos_que_o_site_js_usa_estao_na_pagina(self):
         for idioma, copiar in (("pt-BR", "Copiar"), ("en", "Copy")):
             texto = self.arquivos[f"{idioma}/comece-aqui.html"].decode()

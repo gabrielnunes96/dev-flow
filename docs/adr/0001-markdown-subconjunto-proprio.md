@@ -3,7 +3,7 @@
 > Situação: **aceita em 14/12/2026** · Demanda: `site-e-guias`
 
 ## Contexto
-RN-5 proíbe pacotes fora da biblioteca padrão; o conteúdo vai para página pública com CSP estrita (sem script inline); CA-10 precisa reconhecer os H2. Hoje o manual é HTML escrito à mão (`docs/manual/index.html`, 72 KB).
+RN-5 proíbe pacotes fora da biblioteca padrão; o conteúdo vai para página pública com CSP estrita (sem script inline); CA-10 precisa reconhecer os H2. Na data da decisão, o manual era um HTML escrito à mão (`docs/manual/index.html`, 72 KB; removido na T11).
 
 ## Decisão
 `scripts/markdown_site.py` converte um subconjunto fixo (títulos `##`–`####` com `id` sem acento, parágrafo, listas com um nível de aninhamento, tabela GFM, código cercado, citação e aviso `> [!NOTE|TIP|WARNING]`, `---`, imagem, código inline, forte, ênfase, link). Todo texto é escapado antes da marcação inline; HTML do autor sai como texto; URL só `http(s):`, `mailto:`, `#` ou relativa.

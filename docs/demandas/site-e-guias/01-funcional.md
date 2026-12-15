@@ -81,7 +81,7 @@ Dar ao dev-flow uma documentação pública, moderna e bilíngue (pt-BR e inglê
 - **Responsivo:** legível de 360 px a desktop largo; menu lateral recolhível no celular.
 - **Segurança:** site sem formulários nem cookies; cabeçalhos de segurança (CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`) no Caddyfile; nenhum segredo no log do workflow.
 - **Manutenção:** gerador coberto por testes em `tests/`; só biblioteca padrão.
-- **Compatibilidade:** quem abre o repositório e lê o README continua achando instalação e comandos; links antigos para `docs/manual/index.html` passam a apontar para o site.
+- **Compatibilidade:** quem abre o repositório e lê o README continua achando instalação e comandos; o README aponta para o site. Links externos para `docs/manual/index.html` deixam de funcionar, porque o arquivo é removido (RF-15).
 
 ## 8. Critérios de aceite
 - **CA-1** (RF-1, RN-5) — Dado o repositório limpo e Python sem pacotes extras, quando rodo o gerador com `python -I`, então a pasta de saída tem `index.html` de cada idioma, as páginas de todos os guias, o catálogo, a referência do perfil, o about, o changelog, CSS, JS e o índice de busca, e o código de saída é 0.
