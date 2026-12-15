@@ -6,14 +6,14 @@
   "required": ["nome", "stacks"],
   "properties": {
     "nome": { "type": "string", "description": "Nome do projeto." },
-    "descricao": { "type": "string" },
+    "descricao": { "type": "string", "description": "Resumo do projeto em uma frase (informativo)." },
     "stacks": {
       "type": "array",
       "minItems": 1,
       "items": { "enum": ["dotnet", "sql", "front", "node", "python", "java", "go", "postgres", "mysql", "mongodb", "redis", "docker", "kubernetes", "terraform", "bash", "git", "linux", "powershell", "db-deploy", "outra"] },
       "description": "Define quais skills de stack (plugins stack-*) o ciclo da task carrega: stack X → skill stack-X:X. Linguagens, bancos (sql = SQL Server) e infraestrutura."
     },
-    "idioma": { "type": "string", "default": "pt-BR" },
+    "idioma": { "type": "string", "default": "pt-BR", "description": "Idioma do projeto, usado nos textos de interface e nas mensagens de commit; as especificações do fluxo saem em pt-BR." },
     "docs": {
       "type": "string",
       "default": "docs/demandas",
@@ -27,6 +27,7 @@
     },
     "rastreador": {
       "type": "object",
+      "description": "Onde ficam os itens de trabalho (local, em tarefas.json, ou Azure Boards) e como o fluxo os move.",
       "properties": {
         "tipo": { "enum": ["local", "azure-boards"], "default": "local" },
         "org": { "type": "string", "description": "Ex.: https://dev.azure.com/minha-organizacao" },
@@ -49,7 +50,7 @@
     },
     "comandos": {
       "type": "object",
-      "description": "Comandos de shell, executados a partir da raiz do projeto.",
+      "description": "Comandos de shell, executados a partir da raiz do projeto; aceita comandos extras além dos listados.",
       "properties": {
         "restaurar": { "type": "string" },
         "build": { "type": "string" },
@@ -72,6 +73,7 @@
     },
     "validacao": {
       "type": "object",
+      "description": "Como cada tarefa é provada no ambiente (http, sql, comando ou navegador); lido pelo agente validador.",
       "properties": {
         "tipo": { "enum": ["http", "sql", "navegador", "comando", "nenhuma"] },
         "base_url": { "type": "string" },
@@ -91,6 +93,7 @@
     },
     "git": {
       "type": "object",
+      "description": "Política de branch, commit e push que o ciclo da tarefa segue.",
       "properties": {
         "branch_base": { "type": "string", "default": "main" },
         "commit_por_task": { "type": "boolean", "default": true },

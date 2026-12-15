@@ -4,7 +4,7 @@ Marketplace de plugins com o fluxo de desenvolvimento do time: **da demanda expl
 
 Funciona no **Claude Code**, no **Cursor** (Team Marketplace / Third-Party Imports) e em qualquer agente que carregue **Agent Skills** (modo vendor). Fonte canônica dos manifests: `.claude-plugin/`; o espelho Cursor é gerado por `python -I scripts/sincronizar_hosts.py`.
 
-> 📘 **Manual completo, navegável e com busca:** abra [`docs/manual/index.html`](docs/manual/index.html) no navegador.
+> 📘 **Manual completo, em português e inglês, com busca:** [devflow-docs.duckdns.org](https://devflow-docs.duckdns.org). Para ler sem internet, rode `python -I scripts/gerar_site.py` e abra `_site/index.html`. O conteúdo fica em [`docs/site/conteudo/`](docs/site/conteudo/).
 
 ```text
 você explica a demanda
@@ -309,6 +309,7 @@ claude plugin validate .
 
 - Mudança de comportamento de script ou hook → teste em `tests/`. Dado novo que uma skill precisa → schema + `perfil.py validar` + teste.
 - Nova stack: [`docs/novo-plugin-de-stack.md`](docs/novo-plugin-de-stack.md) (o `test_marketplace.py` confere que toda stack do schema tem plugin com checklist).
+- Site de documentação: conteúdo em `docs/site/conteudo/{pt-BR,en}/`; `python -I scripts/gerar_site.py --check` confere idiomas, links, catálogo e mídia. Plugin, skill ou agente novo pede a descrição em inglês em `docs/site/conteudo/en/catalogo.json`. Passo a passo: [como contribuir](docs/site/conteudo/pt-BR/contribuir.md).
 - Publicar: subir `version` no `plugin.json` alterado e no `marketplace.json`.
 - Conhecimento das stacks: `python -I scripts/atualizar_conhecimento.py` (levanta e regrava as tabelas; `--verificar` confere sem rede). Suíte de comportamento: `python -I scripts/avaliar_agentes.py --listar` / `--comando "<cli>"`. Revisão periódica: skill `atualizar-conhecimento` (em `.claude/skills/`).
 - Conceitos (rules, skills, agentes, hooks, MCP, plugins e quando usar cada um): [`docs/conceitos.md`](docs/conceitos.md). Migração do projeto piloto: [`docs/migracao-projeto-piloto.md`](docs/migracao-projeto-piloto.md).

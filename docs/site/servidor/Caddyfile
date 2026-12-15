@@ -1,0 +1,30 @@
+# Site de documentação do dev-flow (ADR 0007).
+# Copie este bloco para o Caddyfile do Caddy que já atende 80/443; ele é independente dos outros sites.
+# A pasta /srv/dev-flow-site é preenchida pelo workflow "Publicar o site"; o Caddy só lê.
+
+devflow-docs.duckdns.org {
+	root * /srv/dev-flow-site
+	encode zstd gzip
+
+	header {
+		# Só recursos do próprio site; nenhum script ou estilo inline (conferido por gerar_site.py --check)
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; media-src 'self'; connect-src 'none'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests"
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		Cross-Origin-Resource-Policy "same-origin"
+		-Server
+	}
+
+	# Os arquivos não têm hash no nome: o navegador guarda, mas confere (ETag) antes de usar. Mídia: um dia sem conferir.
+	@midia path /midia/*
+	@resto not path /midia/*
+	header @midia Cache-Control "public, max-age=86400"
+	header @resto Cache-Control "no-cache"
+
+	file_server {
+		hide .*
+	}
+}

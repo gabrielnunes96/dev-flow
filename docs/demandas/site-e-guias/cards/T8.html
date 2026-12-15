@@ -1,0 +1,20 @@
+<h3>Origem</h3>
+<p>Demanda site-e-guias, T8 — CA-10 e CA-11 (RF-7, RN-7, RN-8).</p>
+
+<h3>Implementação (14/12/2026, commit 20697d0)</h3>
+<ul>
+  <li>Nove guias em <code>docs/site/conteudo/{pt-BR,en}/principios/</code>: simplicidade, SOLID, código limpo, commits por tarefa, testes por critério, revisão, segurança, decisões registradas (ADR) e conhecimento sempre atual.</li>
+  <li>Cada um com O que é / Por que no dev-flow / Quando não aplicar / Onde o fluxo garante e links para os arquivos do repositório (conferidos pelo gerador).</li>
+  <li>Texto limitado ao que o código cumpre: SOLID e código limpo deixam claro o que é recomendação do guia e o que é checagem do fluxo.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p>Os nove princípios nos dois idiomas; nenhum número de versão em guias e princípios (formato x.y, versões inteiras de linguagens e frameworks, inclusive dentro de crase). Suíte: 259 testes passando.</p>
+
+<h3>Validação (local, 14/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Chamada</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>python -m unittest discover -s tests</td><td>OK</td><td>259 testes</td></tr>
+  <tr><td>python -I scripts/gerar_site.py --check</td><td>OK</td><td>seções e links dos princípios conferidos</td></tr>
+</table>
+<p>Revisão: revisor — 8 achados (1 grave: o guia de SOLID atribuía ao revisor e ao arquiteto uma checagem que não existe), todos corrigidos.</p>

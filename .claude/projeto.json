@@ -23,7 +23,10 @@
   "ci": {
     "provedor": "azure-pipelines",
     "arquivos": [
-      "azure-pipelines.yml"
+      "azure-pipelines.yml",
+      ".github/workflows/ci.yml",
+      ".github/workflows/conhecimento.yml",
+      ".github/workflows/publicar.yml"
     ]
   },
   "git": {

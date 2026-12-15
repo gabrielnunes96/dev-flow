@@ -1,0 +1,23 @@
+<h3>Origem</h3>
+<p>Demanda site-e-guias, T12 — CA-18 e CA-19 (RF-13, RF-14, RN-9, RN-10), ADR 0007.</p>
+
+<h3>Implementação (15/12/2026, commit 4432794)</h3>
+<ul>
+  <li><code>.github/workflows/publicar.yml</code>: só de main; um job testa e gera sem segredo, outro baixa o artefato e envia com a chave, sem executar código do repositório. Confere a versão e os cabeçalhos no ar.</li>
+  <li><code>docs/site/servidor/Caddyfile</code>: bloco próprio do domínio, com CSP e demais cabeçalhos.</li>
+  <li><code>docs/site/servidor/LEIAME.md</code>: usuário, chave com <code>rrsync -wo -munge</code>, sshd, Caddy nas três variantes, environment, segredos, conferência e volta.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>tests/test_workflows.py</code>: gatilhos, environment, opções do rsync e do ssh, segredos só no envio, CSP, restrições do usuário e nenhum IP público no repositório. Suíte: 292 testes passando.</p>
+
+<h3>Validação (local, 15/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Chamada</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>LEIAME seguido num contêiner Ubuntu 24.04, com os passos reais do workflow</td><td>OK</td><td>publica, remove o que saiu, confere versão e cabeçalhos, apaga a chave</td></tr>
+  <tr><td>Shell, comando, túnel, leitura e saída da pasta com a chave</td><td>OK</td><td>todos recusados</td></tr>
+  <tr><td>Link simbólico enviado com a chave</td><td>OK</td><td>404 no Caddy (antes do <code>-munge</code>, servia o arquivo apontado)</td></tr>
+  <tr><td>Navegador sob a CSP, em caddy:2</td><td>OK</td><td>busca, montador e vídeo sem violação</td></tr>
+  <tr><td>CA-18 e CA-19 na VM e no GitHub</td><td>Pendente</td><td>dependem de o mantenedor aplicar o LEIAME</td></tr>
+</table>
+<p>Revisão: seguranca — 1 alto (link simbólico), 5 médios e 7 baixos. Tratados; o limite de disco da pasta ficou como risco aceito, descrito no LEIAME.</p>

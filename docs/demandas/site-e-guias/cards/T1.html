@@ -1,0 +1,23 @@
+<h3>Origem</h3>
+<p>Demanda site-e-guias, T1 — CA-5 (link relativo .md → .html registrado para o verificador) e segurança por construção (técnica §6, ADR 0001).</p>
+<h3>Padrão</h3>
+<p>Script só com biblioteca padrão em <code>scripts/</code>, importado por vizinhos com <code>sys.path.insert</code>; testes em <code>tests/</code> com unittest.</p>
+
+<h3>Implementação (14/12/2026, commit 336e888)</h3>
+<ul>
+  <li><b>Contrato:</b> <code>converter(texto, idioma) -&gt; Documento(html, titulos, links, erros)</code>; <code>slug</code>, <code>texto_puro</code>.</li>
+  <li><b>Blocos:</b> ## a ####, parágrafo, listas com um nível e continuação, tabela GFM (alinhamento por classe, sem style=), código cercado, citação e aviso [!NOTE|TIP|WARNING], régua.</li>
+  <li><b>Linha:</b> código (varredura linear), escape com \, links e imagens, ênfase — tudo escapado antes, trechos prontos como marcadores opacos.</li>
+  <li><b>Segurança:</b> esquemas só http(s)/mailto; // e \ recusados; imagem só relativa; teto de 20 mil caracteres por trecho e 5 níveis de citação; quantificadores limitados (achados de ReDoS).</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>tests/test_markdown_site.py</code>: 40 testes (construções, XSS, achados da revisão, custo &lt; 1 s em entradas patológicas). Suíte: 200 testes passando.</p>
+
+<h3>Validação (local, 14/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Chamada</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>python -m unittest discover -s tests</td><td>OK</td><td>200 testes</td></tr>
+  <tr><td>claude plugin validate . &amp;&amp; gerar_site.py --check</td><td>não se aplica</td><td>T1 não toca plugins; o gerador nasce na T2</td></tr>
+</table>
+<p>Revisão: revisor e segurança — todos os achados corrigidos.</p>

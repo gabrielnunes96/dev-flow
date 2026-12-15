@@ -1,0 +1,21 @@
+<h3>Origem</h3>
+<p>Demanda site-e-guias, T6 — CA-14 (RF-10, RN-6), ADR 0004.</p>
+
+<h3>Implementação (15/12/2026, commit 88a4c3a)</h3>
+<ul>
+  <li><code>scripts/gerar_site.py</code>: <code>&lt;idioma&gt;/busca-indice.js</code> com título, endereço, seção e texto puro; escape de <code>&lt;</code>, U+2028 e U+2029; aviso acima de 500 KB (hoje, cerca de 60 KB por idioma).</li>
+  <li><code>docs/site/tema/busca.js</code>: índice carregado no primeiro foco, busca sem acento por prefixo, resultado em links montados com <code>textContent</code>, setas, Enter e Esc.</li>
+  <li>Atalho Ctrl+K (Cmd+K) no lugar do <code>/</code> previsto: atalho de tecla única viola a WCAG 2.1.4 e dispara com comando de voz.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p>Índice por idioma, escape, aviso de tamanho, caminhos em subpasta; com node: normalização igual à do Python, pesos, prefixo, trecho e corte da lista. Suíte: 269 testes passando.</p>
+
+<h3>Validação (local, 15/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Chamada</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>Chrome em file:// sem rede, "guard"</td><td>OK</td><td>6 páginas; clique e Enter abrem a página</td></tr>
+  <tr><td>axe WCAG A/AA, 360, 700 e 1440 px, claro e escuro</td><td>OK</td><td>0 violações, sem rolagem horizontal</td></tr>
+  <tr><td>HTTP com o índice bloqueado</td><td>OK</td><td>mensagem de erro, uma requisição só</td></tr>
+</table>
+<p>Revisão: revisor — 10 achados (nenhum grave), tratados.</p>

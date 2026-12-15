@@ -1,0 +1,145 @@
+WEBVTT
+
+00:01.320 --> 00:02.420
+Este é o dev-flow.
+
+00:02.470 --> 00:08.520
+Da demanda escrita em texto até o pull request, com um time de agentes de IA trabalhando junto.
+
+00:08.570 --> 00:09.730
+E você no controle.
+
+00:11.420 --> 00:13.920
+Pedir código para uma IA ficou fácil.
+
+00:13.970 --> 00:15.940
+O difícil é ter processo.
+
+00:15.990 --> 00:22.960
+Especificação, teste, revisão, segurança e validação, em toda tarefa, sem depender de alguém lembrar.
+
+00:23.010 --> 00:25.650
+O dev-flow empacota esse processo em plugins.
+
+00:27.810 --> 00:28.920
+Funciona assim.
+
+00:28.970 --> 00:30.740
+Você explica a demanda.
+
+00:30.790 --> 00:35.480
+O dev-flow escreve a especificação funcional, com regras e critérios de aceite.
+
+00:35.530 --> 00:38.680
+Depois a técnica, lendo o código de verdade.
+
+00:38.730 --> 00:40.610
+Quebra tudo em tarefas pequenas.
+
+00:40.660 --> 00:42.240
+Implementa uma por uma.
+
+00:42.290 --> 00:43.890
+E prepara o PR e a pipeline.
+
+00:47.200 --> 00:49.500
+Em cada tarefa, o ciclo é sempre o mesmo.
+
+00:49.550 --> 00:52.670
+Implementa seguindo a skill da stack.
+
+00:52.720 --> 00:55.080
+O testador monta a matriz de testes.
+
+00:55.130 --> 00:58.240
+O revisor confere contra os critérios de aceite.
+
+00:58.290 --> 01:01.670
+A segurança entra quando o código toca dados ou login.
+
+01:01.720 --> 01:04.850
+O validador sobe a aplicação e testa no ambiente.
+
+01:04.900 --> 01:07.650
+E o commit só sai com o seu "pode commitar".
+
+01:10.960 --> 01:13.210
+Por trás, um time de especialistas.
+
+01:13.260 --> 01:20.060
+Cada agente roda em contexto isolado, com ferramentas restritas, e devolve só o resultado.
+
+01:20.110 --> 01:27.410
+Analista, arquiteto, segurança, testador, revisor, depurador, validador, designer, e analista de logs.
+
+01:30.290 --> 01:31.900
+E o mais importante:
+
+01:31.950 --> 01:35.090
+as regras não dependem da memória do modelo.
+
+01:35.140 --> 01:37.350
+Um hook bloqueia de verdade.
+
+01:37.400 --> 01:38.890
+Push é sempre seu.
+
+01:38.940 --> 01:41.040
+Commit com segredo não passa.
+
+01:41.090 --> 01:42.970
+Pasta proibida não é lida.
+
+01:43.020 --> 01:45.410
+E terraform apply nunca sai da sessão.
+
+01:47.930 --> 01:49.040
+Em números.
+
+01:49.090 --> 01:53.300
+26 plugins, 37 skills e 9 agentes.
+
+01:53.350 --> 02:00.370
+18 stacks, de .NET a Terraform, 3 provedores de CI, e 135 testes automatizados.
+
+02:02.720 --> 02:07.110
+Tecnologia muda rápido, então o conhecimento também é tratado como código.
+
+02:07.160 --> 02:12.410
+Primeiro vem o padrão do seu projeto e a documentação da versão que você usa.
+
+02:12.460 --> 02:16.610
+Uma revisão mensal aponta o que mudou e abre um PR para um humano aprovar.
+
+02:16.660 --> 02:19.330
+Os agentes têm testes de comportamento.
+
+02:19.380 --> 02:22.570
+E o modelo de cada um é escolhido por medição.
+
+02:25.450 --> 02:29.160
+Nada específico de projeto fica dentro das skills.
+
+02:29.210 --> 02:34.210
+Comandos, rastreador, CI e proteções vão num arquivo só, o projeto.json.
+
+02:34.260 --> 02:39.370
+E roda no Claude Code, no Cursor, e em qualquer agente com Agent Skills.
+
+02:41.670 --> 02:43.080
+Ah, e um detalhe.
+
+02:43.130 --> 02:45.830
+Este vídeo foi feito pelo próprio dev-flow.
+
+02:45.880 --> 02:52.450
+O plugin de vídeo valida o roteiro, gera a narração, sincroniza cada cena com a fala, e renderiza tudo em Python.
+
+02:55.130 --> 02:56.230
+Da demanda ao PR.
+
+02:56.280 --> 02:58.060
+Com um time de agentes.
+
+02:58.110 --> 03:00.010
+E com você no controle.

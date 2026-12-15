@@ -11,9 +11,15 @@ pool:
   vmImage: ubuntu-latest
 
 steps:
+  - checkout: self
+    fetchDepth: 0   # o histórico de versões do site sai do git
+
   - task: UsePythonVersion@0
     inputs:
       versionSpec: "3.12"
+
+  - script: python -I scripts/gerar_site.py --check
+    displayName: Site de documentação (idiomas, links, catálogo e mídia)
 
   - script: python -m unittest discover -s tests -v
     displayName: Testes dos scripts
@@ -29,7 +35,8 @@ steps:
       versionSpec: 22.x
 
   - script: |
-      npm install -g @anthropic-ai/claude-code
+      set -e
+      npm install -g @anthropic-ai/claude-code@2.1.347
       claude plugin validate . --strict
       for p in plugins/*; do claude plugin validate "$p" --strict; done
     displayName: Validar marketplace e plugins

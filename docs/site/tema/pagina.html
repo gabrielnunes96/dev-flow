@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="$idioma">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$titulo · $nome_site</title>
+<meta name="description" content="$descricao">
+<meta name="color-scheme" content="light dark">
+<link rel="alternate" hreflang="$outro_idioma" href="$outro_href">
+<script src="${raiz}tema/tema-inicial.js"></script>
+<link rel="icon" href="${raiz}tema/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="${raiz}tema/estilo.css">
+<script src="${raiz}tema/site.js" defer></script>
+<script src="${raiz}tema/busca.js" defer></script>
+</head>
+<body>
+<a class="pular" href="#conteudo">$pular</a>
+<header class="topo">
+  <a class="marca" href="$inicio"><span class="marca-sinal" aria-hidden="true"></span>$nome_site</a>
+  <div class="busca" role="search" data-indice="${indice_busca}" data-base="${base_idioma}" data-achados="$busca_achados" data-achados-corte="$busca_achados_corte" data-carregando="$busca_carregando" data-vazio="$busca_vazio" data-erro="$busca_erro">
+    <label for="busca-campo">$rotulo_busca</label>
+    <input id="busca-campo" type="search" autocomplete="off" spellcheck="false" aria-keyshortcuts="Control+K Meta+K">
+    <span class="so-leitor" role="status"></span>
+    <div class="busca-painel" hidden>
+      <p class="busca-estado" aria-hidden="true"></p>
+      <ul role="list"></ul>
+    </div>
+  </div>
+  <div class="ferramentas">
+    <button class="botao-menu" type="button" aria-expanded="true" aria-controls="menu-lateral">$rotulo_abrir_menu</button>
+    <button class="botao-tema" type="button" aria-pressed="false">$rotulo_tema</button>
+    <a class="idioma" href="$outro_href" hreflang="$outro_idioma" lang="$outro_idioma">$outro_rotulo</a>
+  </div>
+</header>
+<div class="corpo">
+  <nav class="lateral" id="menu-lateral" aria-label="$rotulo_menu">$menu</nav>
+  <main id="conteudo" tabindex="-1" data-copiar="$copiar" data-copiado="$copiado" data-selecionado="$copiar_selecionado">
+    <h1>$titulo</h1>
+$conteudo
+  </main>
+  <p id="aviso" class="so-leitor" role="status"></p>
+</div>
+</body>
+</html>

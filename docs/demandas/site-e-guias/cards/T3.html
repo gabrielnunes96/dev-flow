@@ -1,0 +1,24 @@
+<h3>Origem</h3>
+<p>Demanda site-e-guias, T3 — CA-4, CA-6 e CA-7 (RF-3, RF-4, RN-1, RN-3, RN-12; técnica R-9, R-10, D-6).</p>
+
+<h3>Implementação (14/12/2026, commit b996a69)</h3>
+<ul>
+  <li><b>Catálogo:</b> <code>&lt;idioma&gt;/catalogo.html</code> gerado do <code>marketplace.json</code> e do frontmatter de skills e agentes, agrupado por <code>docs/site/grupos.json</code>; versão, descrição, comando de cada skill e modelo de cada agente.</li>
+  <li><b>Perfil:</b> <code>&lt;idioma&gt;/perfil.html</code> gerado do <code>projeto.schema.json</code>: seções, campos internos, tipos e obrigatoriedade.</li>
+  <li><b>Inglês:</b> <code>docs/site/conteudo/en/catalogo.json</code> (91 traduções); chave faltando, sobrando ou vazia é erro nomeando o item.</li>
+  <li><b>Schema:</b> descrição em 5 propriedades que não tinham e ajuste de <code>comandos</code>; fluxo 0.6.2.</li>
+  <li><b>test_marketplace:</b> confere as stacks no catálogo gerado em vez do manual.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p>TestCatalogoEPerfil (fixture) e TestSiteDoRepositorio (repositório real). Suíte: 242 testes passando.</p>
+
+<h3>Validação (local, 14/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Chamada</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>python -m unittest discover -s tests</td><td>OK</td><td>242 testes</td></tr>
+  <tr><td>python -I scripts/gerar_site.py --check</td><td>OK</td><td>6 páginas, 10 arquivos</td></tr>
+  <tr><td>python -I scripts/sincronizar_hosts.py --check</td><td>OK</td><td>29 arquivos alinhados</td></tr>
+  <tr><td>claude plugin validate .</td><td>OK</td><td>Validation passed</td></tr>
+</table>
+<p>Revisão: revisor — 8 achados (2 médios nas descrições do schema, 6 menores), todos corrigidos.</p>

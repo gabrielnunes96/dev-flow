@@ -1,0 +1,238 @@
+{
+  "demanda": "site-e-guias",
+  "titulo": "Site de documentação e guias de princípios",
+  "item_raiz": null,
+  "tarefas": [
+    {
+      "id": "T1",
+      "titulo": "Conversor de Markdown com escape total",
+      "descricao": "scripts/markdown_site.py (ADR 0001): subconjunto fixo, ids de título sem acento, avisos > [!NOTE], .md relativo vira .html, esquemas de URL permitidos; tests/test_markdown_site.py com casos de cada construção e fixtures de XSS (<script>, onerror, javascript: em caixa mista).",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [],
+      "criterios": [
+        "CA-5"
+      ],
+      "validacao": "python -m unittest tests.test_markdown_site",
+      "estado": "feito",
+      "wi": null,
+      "commit": "336e888"
+    },
+    {
+      "id": "T2",
+      "titulo": "Gerador de páginas de conteúdo com --check",
+      "descricao": "scripts/gerar_site.py (ADR 0003, 0006): frontmatter, páginas de docs/site/conteudo/{pt-BR,en}, modelo docs/site/tema/pagina.html mínimo, menu por secao/ordem, link do outro idioma, links relativos, paridade de idiomas, links internos, tipo principio com os 4 H2, lista branca de extensões, saída sem script inline/style=/on*=, códigos 0/1/2; _site/ no .gitignore; tests/test_gerar_site.py.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T1"
+      ],
+      "criterios": [
+        "CA-1",
+        "CA-2",
+        "CA-3",
+        "CA-5",
+        "CA-10"
+      ],
+      "validacao": "python -m unittest discover -s tests && python -I scripts/gerar_site.py --check",
+      "estado": "feito",
+      "wi": null,
+      "commit": "f75e748"
+    },
+    {
+      "id": "T3",
+      "titulo": "Catálogo e referência do perfil gerados",
+      "descricao": "Catálogo por grupo (docs/site/grupos.json) a partir do marketplace.json, plugin.json e frontmatter de skills e agentes; referência do perfil do projeto.schema.json; descrições em inglês em docs/site/conteudo/en/catalogo.json (chave faltando ou sobrando é erro); test_marketplace.py:81-86 passa a conferir o catálogo gerado.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T2"
+      ],
+      "criterios": [
+        "CA-4",
+        "CA-6",
+        "CA-7"
+      ],
+      "validacao": "python -m unittest discover -s tests && python -I scripts/gerar_site.py --check",
+      "estado": "feito",
+      "wi": null,
+      "commit": "b996a69"
+    },
+    {
+      "id": "T4",
+      "titulo": "Changelog a partir do git",
+      "descricao": "Changelog por plugin (ADR 0005): git log + git show do marketplace.json, TZ=UTC, sem e-mail; modo degradado sem git ou com clone raso; teste com repositório git temporário.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T2"
+      ],
+      "criterios": [
+        "CA-13"
+      ],
+      "validacao": "python -m unittest discover -s tests && python -I scripts/gerar_site.py --check",
+      "estado": "feito",
+      "wi": null,
+      "commit": "1c606ca"
+    },
+    {
+      "id": "T5",
+      "titulo": "Tema visual, home e vídeo opcional",
+      "descricao": "Direção visual pelo design:designer a partir dos tokens do plugin design (data-tema) e da paleta atual; estilo.css, fontes woff2 locais (OFL), tema-inicial.js, site.js (menu móvel, tema persistido), home com o fluxo da demanda e bloco de vídeo só se docs/site/midia/ tiver o .mp4 (preload=none, pôster, teto 15 MB); --check reprova mídia com EXIF/metadados; teste de tamanho da home < 300 KB.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T2"
+      ],
+      "criterios": [
+        "CA-8",
+        "CA-15",
+        "CA-16"
+      ],
+      "validacao": "python -m unittest discover -s tests && python -I scripts/gerar_site.py --check && verificação no navegador (Playwright + axe, 360 e 1440 px, claro e escuro)",
+      "estado": "feito",
+      "wi": null,
+      "commit": "0b56acc"
+    },
+    {
+      "id": "T6",
+      "titulo": "Busca no cliente",
+      "descricao": "Índice busca-indice.js por idioma (ADR 0004) com escape de <, U+2028 e U+2029; busca.js carregado no primeiro foco, normalização igual em Python e JS (casos fixos no teste), resultado com textContent, atalho Ctrl+K (tecla única violaria a WCAG 2.1.4) e Esc; alerta de índice > 500 KB.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T5"
+      ],
+      "criterios": [
+        "CA-14"
+      ],
+      "validacao": "python -m unittest discover -s tests && python -I scripts/gerar_site.py --check && Playwright em file:// sem rede buscando guard",
+      "estado": "feito",
+      "wi": null,
+      "commit": "88a4c3a"
+    },
+    {
+      "id": "T7",
+      "titulo": "Guias de uso migrados do manual e montador",
+      "descricao": "Migrar as 18 seções de docs/manual/index.html (e o que vale de README e docs/conceitos.md) para docs/site/conteudo/{pt-BR,en}/guias/ e comece-aqui; montador de instalação em site.js lendo os dados do catálogo gerado; tabela de correspondência das seções em 03-plano.md conferida por teste.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T3",
+        "T5"
+      ],
+      "criterios": [
+        "CA-9"
+      ],
+      "validacao": "python -m unittest discover -s tests && python -I scripts/gerar_site.py --check",
+      "estado": "feito",
+      "wi": null,
+      "commit": "013cdc5"
+    },
+    {
+      "id": "T8",
+      "titulo": "Guias de princípios e conhecimento sempre atual",
+      "descricao": "docs/site/conteudo/{pt-BR,en}/principios/: SOLID, clean code, simplicidade, commits por tarefa e convencionais, testes por critério, revisão, segurança (STRIDE/OWASP), ADR, conhecimento sempre atual; cada um com O que é / Por que no dev-flow / Quando não aplicar / Onde o fluxo garante e links para arquivos; sem número de versão (teste).",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T2"
+      ],
+      "criterios": [
+        "CA-10",
+        "CA-11"
+      ],
+      "validacao": "python -m unittest discover -s tests && python -I scripts/gerar_site.py --check",
+      "estado": "feito",
+      "wi": null,
+      "commit": "20697d0"
+    },
+    {
+      "id": "T9",
+      "titulo": "About e guia de contribuição",
+      "descricao": "Páginas about (com marcador até o conteúdo do mantenedor; sem dado pessoal além de nome, trajetória e links públicos) e contribuir (subconjunto de Markdown, como adicionar página e tradução) nos dois idiomas, no menu.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T2"
+      ],
+      "criterios": [
+        "CA-12"
+      ],
+      "validacao": "python -m unittest discover -s tests && python -I scripts/gerar_site.py --check",
+      "estado": "feito",
+      "wi": null,
+      "commit": "8b606ed"
+    },
+    {
+      "id": "T10",
+      "titulo": "CI no GitHub e actions fixadas",
+      "descricao": ".github/workflows/ci.yml espelhando azure-pipelines.yml + gerar_site.py --check (pull_request, permissions read, persist-credentials false, fetch-depth 0, claude-code em versão exata); conhecimento.yml com actions por SHA; .github/dependabot.yml; passo do site no azure-pipelines.yml; tests/test_workflows.py (SHA de 40 caracteres, sem pull_request_target).",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T2"
+      ],
+      "criterios": [
+        "CA-17"
+      ],
+      "validacao": "python -m unittest discover -s tests && python -I scripts/gerar_site.py --check",
+      "estado": "feito",
+      "wi": null,
+      "commit": "cc315eb"
+    },
+    {
+      "id": "T11",
+      "titulo": "Remover o manual legado e apontar para o site",
+      "descricao": "Remover docs/manual/index.html, docs/gerar_manual.py e docs/manual-dev-flow.pdf; README e CLAUDE.md apontam para o site e para docs/site; .claude/projeto.json lista os workflows do GitHub em ci.arquivos; teste de ausência.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T7",
+        "T10"
+      ],
+      "criterios": [
+        "CA-20"
+      ],
+      "validacao": "python -m unittest discover -s tests && python -I scripts/gerar_site.py --check",
+      "estado": "feito",
+      "wi": null,
+      "commit": "67637d3"
+    },
+    {
+      "id": "T12",
+      "titulo": "Publicação na VM e documentação do servidor",
+      "descricao": "docs/site/servidor/ (Caddyfile com variantes a/b/c e cabeçalhos, LEIAME.md com usuário site-deploy, rrsync, sshd Match User, environment producao, segredos, DNS, conferência do rsync); .github/workflows/publicar.yml (main + workflow_dispatch, environment, known_hosts fixo, add-mask, rsync --no-links --delete-after, version.txt, curl -sI no fim); asserções em tests/test_workflows.py.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T10"
+      ],
+      "criterios": [
+        "CA-18",
+        "CA-19"
+      ],
+      "validacao": "python -m unittest discover -s tests && python -I scripts/gerar_site.py --check; CA-19 validado pelo mantenedor na VM",
+      "estado": "feito",
+      "wi": null,
+      "commit": "4432794"
+    },
+    {
+      "id": "T13",
+      "titulo": "Doação por Pix na página inicial e na Sobre",
+      "descricao": "Marcador {{pix}} trocado pelo gerador pelo QR Code (docs/site/midia/pix.png) e pelo código copia e cola, montado da chave aleatória em scripts/gerar_site.py; textos nos dois idiomas; tests/test_pix.py.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T9"
+      ],
+      "criterios": [
+        "CA-21"
+      ],
+      "validacao": "python -m unittest discover -s tests; leitura do QR Code na página renderizada",
+      "estado": "feito",
+      "wi": null,
+      "commit": "751375b"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+<h3>Origem</h3>
+<p>Demanda site-e-guias, T2 — CA-1, CA-2, CA-3, CA-5 e CA-10 (ADRs 0003 e 0006).</p>
+<h3>Padrão</h3>
+<p>Script com CLI <code>argparse</code> e <code>--check</code> no molde de <code>scripts/sincronizar_hosts.py</code>; só biblioteca padrão; testes em <code>tests/</code>.</p>
+
+<h3>Implementação (14/12/2026, commit f75e748)</h3>
+<ul>
+  <li><b>Contrato:</b> <code>python -I scripts/gerar_site.py [--saida DIR] [--check]</code>; códigos 0 ok, 1 erro de verificação (arquivo e motivo no stderr), 2 uso inválido.</li>
+  <li><b>Fontes:</b> <code>docs/site/conteudo/{pt-BR,en}</code> com frontmatter (titulo, descricao, secao, ordem, tipo), modelo <code>docs/site/tema/pagina.html</code>, tema e mídia por lista branca de extensões.</li>
+  <li><b>Verificação:</b> paridade de idiomas, links internos e âncoras, princípio com os 4 H2 e link para arquivo existente do repositório, HTML sem script inline/style=/on*=/recurso externo, links simbólicos recusados.</li>
+  <li><b>Gravação:</b> só apaga pasta de saída vazia ou com o marcador do gerador; <code>_site/</code> no <code>.gitignore</code>.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>tests/test_gerar_site.py</code>: 31 testes (critérios, achados da revisão, determinismo). Suíte: 231 testes passando.</p>
+
+<h3>Validação (local, 14/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Chamada</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>python -m unittest discover -s tests</td><td>OK</td><td>231 testes</td></tr>
+  <tr><td>python -I scripts/gerar_site.py --check</td><td>OK</td><td>2 páginas, 6 arquivos</td></tr>
+  <tr><td>claude plugin validate .</td><td>OK</td><td>Validation passed</td></tr>
+</table>
+<p>Revisão: revisor — 12 achados, todos corrigidos (gravação segura, falso positivo de style/on, âncoras, caminho fora do repositório, links simbólicos, frontmatter).</p>
