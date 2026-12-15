@@ -54,9 +54,9 @@
         "CA-7"
       ],
       "validacao": "python -m unittest discover -s tests && python -I scripts/gerar_site.py --check",
-      "estado": "andamento",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "b996a69"
     },
     {
       "id": "T4",
