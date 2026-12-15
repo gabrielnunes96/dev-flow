@@ -24,3 +24,9 @@ You explain the request in plain text; dev-flow drives the rest to the pull requ
 - [Plugin catalog](catalogo.md): the core, trackers and CI, stacks and extras.
 - [Profile reference](perfil.md): `.claude/projeto.json` field by field.
 - [Version history](changelog.md): what changed in each plugin.
+
+## Like it? You can help
+
+dev-flow is free. If it saved you time and you want to support it, send a Pix of any amount. Pix is Brazil's instant payment system, so you need an account at a Brazilian bank.
+
+{{pix}}

@@ -28,6 +28,7 @@
 | T10 | CI no GitHub e actions fixadas | python | T2 | a_fazer | — | — |
 | T11 | Remover o manual legado e apontar para o site | python | T7, T10 | a_fazer | — | — |
 | T12 | Publicação na VM e documentação do servidor | python | T10 | a_fazer | — | — |
+| T13 | Doação por Pix na página inicial e na Sobre (incluída em 15/12/2026) | python | T9 | a_fazer | — | — |
 
 ## Correspondência do manual (CA-9, conferida por teste na T7)
 | Seção do manual (`docs/manual/index.html`) | Página do site |

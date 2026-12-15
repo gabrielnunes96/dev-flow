@@ -35,3 +35,9 @@ The presentation video on the home page was made with dev-flow's own `video` plu
 - [GitHub](https://github.com/gabrielnunes96)
 - [LinkedIn](https://www.linkedin.com/in/gabriel-nunes-304024126/)
 - [Portfolio](https://gabrielnunes96.github.io/resume-gabriel/)
+
+## Like it? You can help
+
+dev-flow is free. If it saved you time and you want to support it, send a Pix of any amount. Pix is Brazil's instant payment system, so you need an account at a Brazilian bank.
+
+{{pix}}

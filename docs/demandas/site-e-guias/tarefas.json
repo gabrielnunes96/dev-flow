@@ -216,6 +216,23 @@
       "estado": "feito",
       "wi": null,
       "commit": "4432794"
+    },
+    {
+      "id": "T13",
+      "titulo": "Doação por Pix na página inicial e na Sobre",
+      "descricao": "Marcador {{pix}} trocado pelo gerador pelo QR Code (docs/site/midia/pix.png) e pelo código copia e cola, montado da chave aleatória em scripts/gerar_site.py; textos nos dois idiomas; tests/test_pix.py.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T9"
+      ],
+      "criterios": [
+        "CA-21"
+      ],
+      "validacao": "python -m unittest discover -s tests; leitura do QR Code na página renderizada",
+      "estado": "andamento",
+      "wi": null,
+      "commit": null
     }
   ]
 }

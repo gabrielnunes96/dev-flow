@@ -65,6 +65,18 @@ TEXTOS_MONTADOR = {
            "atualizado": "Commands updated:",
            "sem_js": "The builder needs JavaScript. Without it, use the commands above and pick the plugins in the catalog."},
 }
+MARCA_PIX = "{{pix}}"  # parágrafo do Markdown trocado pelo bloco de doação (_pix)
+# Trocou a chave, o nome ou a cidade? Gere de novo docs/site/midia/pix.png com o novo codigo_pix() (tests/test_pix.py confere).
+PIX = {"chave": "6d18abea-ab6b-4fce-a8be-87bd77871875", "nome": "GABRIEL NUNES CAMPOS", "cidade": "BELO HORIZONTE"}
+PIX_QR = "midia/pix.png"
+TEXTOS_PIX = {
+    "pt-BR": {"alt": "QR Code do Pix para Gabriel Nunes Campos", "qr": "Aponte a câmera do aplicativo do seu banco.",
+              "codigo": "No celular, copie o código e cole em Pix copia e cola:",
+              "confira": "Antes de confirmar, veja se o nome no aplicativo é Gabriel Nunes Campos."},
+    "en": {"alt": "Pix QR code for Gabriel Nunes Campos", "qr": "Scan it with your bank's app.",
+           "codigo": "On your phone, copy the code and paste it into “Pix copia e cola”:",
+           "confira": "Before confirming, check that the name shown in the app is Gabriel Nunes Campos."},
+}
 PRINCIPIO_H2 = {
     "pt-BR": ("O que é", "Por que no dev-flow", "Quando não aplicar", "Onde o fluxo garante"),
     "en": ("What it is", "Why dev-flow does it", "When not to apply", "Where the flow enforces it"),
@@ -219,6 +231,22 @@ def _campos(d: dict, prefixo: str = "", profundidade: int = 0) -> list:
         linhas.append((caminho, _tipo(sub), nome in obrigatorios, sub.get("description", "")))
         linhas.extend(_campos(sub, caminho, profundidade + 1))
     return linhas
+
+
+def codigo_pix(chave: str, nome: str, cidade: str) -> str:
+    """Código "Pix copia e cola" estático e sem valor (BR Code, padrão EMV): campos id+tamanho+valor e CRC-16 no fim."""
+    def campo(ident: str, valor: str) -> str:
+        return f"{ident}{len(valor):02d}{valor}"
+
+    codigo = (campo("00", "01") + campo("26", campo("00", "br.gov.bcb.pix") + campo("01", chave)) + campo("52", "0000")
+              + campo("53", "986") + campo("58", "BR") + campo("59", nome) + campo("60", cidade)
+              + campo("62", campo("05", "***")) + "6304")
+    crc = 0xFFFF
+    for byte in codigo.encode("ascii"):
+        crc ^= byte << 8
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x1021 if crc & 0x8000 else crc << 1) & 0xFFFF
+    return f"{codigo}{crc:04X}"
 
 
 def _estrutura_home(corpo: str) -> tuple[str, str]:
@@ -574,6 +602,7 @@ class Gerador:
             for p in self.paginas[idioma].values():
                 if f"<p>{MARCA_MONTADOR}</p>" in p.html:
                     p.html = p.html.replace(f"<p>{MARCA_MONTADOR}</p>", self._montador(p, ci), 1)
+                p.html = p.html.replace(f"<p>{MARCA_PIX}</p>", self._pix(p), 1)
         historico = self.historico()
         for idioma in IDIOMAS:
             self._pagina_gerada(idioma, "changelog", MARKETPLACE, REFERENCIA[idioma]["changelog"], 902,
@@ -682,6 +711,12 @@ class Gerador:
         return (f'<noscript><p>{e(t["sem_js"])}</p></noscript>'
                 f'<div class="montador"><form data-atualizado="{e(t["atualizado"])}">{"".join(partes)}</form><div class="montador-saida">{saidas}</div></div>'
                 f'<script src="{_rel(p.saida, "tema/montador.js")}" defer></script>')
+
+    def _pix(self, p: Pagina) -> str:
+        t, e = TEXTOS_PIX[p.idioma], html.escape
+        return (f'<div class="pix"><figure><img src="{_rel(p.saida, PIX_QR)}" alt="{e(t["alt"])}" width="232" height="232">'
+                f'<figcaption>{e(t["qr"])}</figcaption></figure><div class="pix-codigo"><p>{e(t["codigo"])}</p>'
+                f'<pre><code>{e(codigo_pix(**PIX))}</code></pre><p>{e(t["confira"])}</p></div></div>')
 
     def _html_catalogo(self, idioma, texto):
         r, e = REFERENCIA[idioma], html.escape

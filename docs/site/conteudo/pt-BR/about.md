@@ -35,3 +35,9 @@ O vídeo de apresentação da página inicial foi feito com o plugin `video` do 
 - [GitHub](https://github.com/gabrielnunes96)
 - [LinkedIn](https://www.linkedin.com/in/gabriel-nunes-304024126/)
 - [Portfólio](https://gabrielnunes96.github.io/resume-gabriel/)
+
+## Gostou? Dá para ajudar
+
+O dev-flow é gratuito. Se ele te poupou tempo e você quiser apoiar, faça um Pix de qualquer valor.
+
+{{pix}}

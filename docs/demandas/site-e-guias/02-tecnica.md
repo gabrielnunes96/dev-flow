@@ -127,6 +127,7 @@ Modelo de ameaças do especialista `seguranca` (STRIDE, 14 itens). Mitigações 
 | CA-18 | — | `test_workflows`: `publicar.yml` só em `main`/`workflow_dispatch` com `if` de ref, environment `producao`, `--delete-after`, `--no-links`, `StrictHostKeyChecking=yes`, sem `ssh-keyscan`, sem `set -x` | Push em `main` → site atualizado; arquivo removido some; log sem host/caminho |
 | CA-19 | — | — | Mantenedor segue `LEIAME.md`: `curl -sI` confere HTTPS e cabeçalhos; `ssh` interativo, `-L` e rsync fora da pasta recusados |
 | CA-20 | — | Arquivos removidos não existem; README e CLAUDE.md sem `docs/manual`; suíte inteira passa | `python -m unittest discover -s tests` |
+| CA-21 | `tests/test_pix.py`: CRC contra o exemplo do Banco Central, campos, par código/imagem, bloco nas duas páginas | Leitura do QR Code na tela, temas claro e escuro | `python -m unittest tests.test_pix` |
 
 **Testes de segurança adicionais (`test_gerar_site`)**
 - Fixture com `<script>`, `<img onerror>`, `[x](JaVaScRiPt:...)` e `" onmouseover=` no frontmatter, e `</script>` num assunto de commit: a saída não tem nada executável.

@@ -24,3 +24,9 @@ Você explica a demanda em texto; o dev-flow conduz o resto até o pull request 
 - [Catálogo de plugins](catalogo.md): o núcleo, os rastreadores e CI, as stacks e os extras.
 - [Referência do perfil](perfil.md): o `.claude/projeto.json` campo a campo.
 - [Histórico de versões](changelog.md): o que mudou em cada plugin.
+
+## Gostou? Dá para ajudar
+
+O dev-flow é gratuito. Se ele te poupou tempo e você quiser apoiar, faça um Pix de qualquer valor.
+
+{{pix}}

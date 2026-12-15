@@ -74,6 +74,7 @@ Dar ao dev-flow uma documentação pública, moderna e bilíngue (pt-BR e inglê
 | RF-13 | Workflow de publicação: em push para `main` (e manual), gera o site e envia para a VM por SSH/rsync usando segredos do repositório, apagando no destino o que saiu do site. | RN-9 |
 | RF-14 | Documentação do servidor versionada: Caddyfile do site, criação do usuário de deploy sem `sudo`, chave SSH restrita à pasta do site, segredos a cadastrar no GitHub e passo a passo de DNS. | RN-9, RN-10 |
 | RF-15 | Remoção do manual HTML manual, do gerador de PDF e do PDF; README e CLAUDE.md apontam para o site e para os arquivos de conteúdo; teste que hoje lê `docs/manual/index.html` passa a validar o site. | RN-1 |
+| RF-16 | Doação opcional por Pix na página inicial e na Sobre, com QR Code e código para copiar (pedido do mantenedor em 15/12/2026). Só chave aleatória: CPF, telefone e e-mail não entram. | — |
 
 ## 7. Requisitos não funcionais
 - **Desempenho:** página inicial abaixo de 300 KB transferidos sem o vídeo; vídeo com `preload="none"` e pôster.
@@ -104,6 +105,7 @@ Dar ao dev-flow uma documentação pública, moderna e bilíngue (pt-BR e inglê
 - **CA-18** (RF-13, RN-9) — Dado um push em `main`, quando o workflow de publicação roda com os segredos cadastrados, então a pasta da VM recebe o site novo (arquivos removidos somem) e o log não mostra host, chave nem caminho privado; em branch que não é `main`, a publicação não roda.
 - **CA-19** (RF-14, RN-10) — Dada a documentação do servidor, quando o mantenedor segue o passo a passo numa VM Ubuntu, então o site responde por HTTPS no domínio com os cabeçalhos de segurança, e o usuário de deploy não consegue escrever fora da pasta do site nem abrir shell interativo.
 - **CA-20** (RF-15) — Dado o repositório após a demanda, quando procuro `docs/manual/index.html`, `gerar_manual.py` ou `manual-dev-flow.pdf`, então não existem; README e CLAUDE.md apontam para o site; `python -m unittest discover -s tests` passa.
+- **CA-21** (RF-16) — Dado o site gerado, quando abro a página inicial ou a Sobre em qualquer idioma, então vejo o QR Code e o código Pix copia e cola, os dois com a mesma chave; trocar a chave sem trocar a imagem reprova os testes.
 
 ## 9. Impacto em consumidores
 - Quem abria `docs/manual/index.html` passa a abrir o site gerado (no repositório e publicado); o README mostra os dois caminhos.

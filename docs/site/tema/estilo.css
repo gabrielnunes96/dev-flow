@@ -866,3 +866,12 @@ body.escolha-idioma a:hover { border-color: var(--cor-acento); background: var(-
   .tabela { overflow: visible; }
   .atalhos a { box-shadow: none; transform: none; }
 }
+
+/* ---------- doação por Pix ---------- */
+.pix { display: grid; gap: 1.5rem; align-items: start; max-width: var(--largura-leitura); }
+.pix > * { min-width: 0; }
+.pix figure { margin: 0; max-width: 14.5rem; }
+.pix img { display: block; width: 14.5rem; height: auto; border-radius: var(--raio-p); image-rendering: pixelated; }
+.pix figcaption { margin-top: 0.5rem; font-size: var(--texto-sm); color: var(--cor-texto-suave); }
+.pix-codigo > p:first-child { margin-top: 0; }
+@media (min-width: 40rem) { .pix { grid-template-columns: auto 1fr; } }
