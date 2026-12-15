@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="$idioma">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$titulo · $nome_site</title>
+<meta name="description" content="$descricao">
+<link rel="alternate" hreflang="$outro_idioma" href="$outro_href">
+<link rel="stylesheet" href="${raiz}tema/estilo.css">
+<script src="${raiz}tema/site.js" defer></script>
+</head>
+<body>
+<a class="pular" href="#conteudo">$pular</a>
+<header class="topo">
+  <a class="marca" href="$inicio">$nome_site</a>
+  <a class="idioma" href="$outro_href" hreflang="$outro_idioma" lang="$outro_idioma">$outro_rotulo</a>
+</header>
+<div class="corpo">
+  <nav class="lateral" aria-label="$rotulo_menu">$menu</nav>
+  <main id="conteudo">
+    <h1>$titulo</h1>
+$conteudo
+  </main>
+</div>
+</body>
+</html>

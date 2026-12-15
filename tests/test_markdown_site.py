@@ -77,7 +77,7 @@ class TestLinha(unittest.TestCase):
         doc = converter("[SOLID](../principios/solid.md#por-que) e [topo](#topo)")
         self.assertIn('<a href="../principios/solid.html#por-que">SOLID</a>', doc.html)
         self.assertIn('<a href="#topo">topo</a>', doc.html)
-        self.assertEqual(["../principios/solid.html#por-que"], doc.links)
+        self.assertEqual(["../principios/solid.html#por-que", "#topo"], doc.links)
 
     def test_link_externo_nao_e_registrado(self):
         doc = converter("[site](https://exemplo.com/a?b=1&c=2) [mail](mailto:x@y.z)")

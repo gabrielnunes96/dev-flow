@@ -51,7 +51,7 @@ _TAG = re.compile(r"<[^>]+>")
 class Documento:
     html: str = ""
     titulos: list = field(default_factory=list)  # (nível, texto sem marcação, id)
-    links: list = field(default_factory=list)  # hrefs relativos (sem esquema), já em .html
+    links: list = field(default_factory=list)  # hrefs relativos e âncoras (#id), já em .html
     erros: list = field(default_factory=list)
 
 
@@ -126,6 +126,7 @@ class _Conversor:
             self.doc.erros.append(f"linha {linha}: URL que aponta para outro host sem esquema: {limpa}")
             return None
         if limpa.startswith("#"):
+            self.doc.links.append(limpa)  # âncora na própria página: o gerador confere o id
             return limpa
         partes = re.split(r"([?#])", limpa, maxsplit=1)
         caminho, resto = partes[0], "".join(partes[1:])
