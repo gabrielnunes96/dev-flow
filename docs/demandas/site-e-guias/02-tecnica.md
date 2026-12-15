@@ -53,7 +53,7 @@ Sem banco. Fontes: arquivos do repositório e histórico git de `.claude-plugin/
 Mídia em `docs/site/midia/`: vídeo `.mp4` (720p, `+faststart`, sem metadados) e pôster; foto do about sem EXIF. O `--check` reprova JPEG com segmento `Exif`, PNG com `eXIf`/`tEXt` e vídeo acima do teto (ver D-5).
 
 ## 5. Integrações externas
-- **git** (local, subprocess em lista, `TZ=UTC`): changelog (ADR 0005). Sem git ou clone raso → changelog só com versões atuais e aviso; não reprova o `--check`. `publicar.yml` usa `fetch-depth: 0` e falha se o clone for raso.
+- **git** (local, subprocess em lista, sem variáveis `GIT_*` herdadas; data do commit convertida para UTC): changelog (ADR 0005). Sem git ou clone raso → changelog só com versões atuais e aviso; não reprova o `--check`. `publicar.yml` usa `fetch-depth: 0` e falha se o clone for raso.
 - **GitHub Actions**: `ci.yml` (sem segredos) e `publicar.yml` (environment `producao`).
 - **VM Oracle (SSH/rsync) e Caddy**: aplicados pelo humano (RN-10). Sem retry automático: falha do rsync falha o job; repetir é idempotente (`--delete-after --delay-updates`).
 - Nenhum recurso externo no site: fontes locais, sem CDN, sem analytics (remove o Google Fonts atual de `docs/manual/index.html:8-10`).

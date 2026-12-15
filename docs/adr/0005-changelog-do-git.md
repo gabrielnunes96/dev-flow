@@ -6,7 +6,7 @@
 RF-9 e CA-13; RN-1 (fonte única); o `actions/checkout` padrão é raso; o `--check` roda sem rede. A regra do repositório é subir `version` ao publicar (CLAUDE.md).
 
 ## Decisão
-`git log --reverse --topo-order --format=%H%x09%cs%x09%s -- .claude-plugin/marketplace.json` (com `TZ=UTC`) e `git show <h>:.claude-plugin/marketplace.json` por commit; cada mudança de `version` vira entrada (plugin, versão, data, assunto, hash curto), sem e-mail de autor. Sem git ou com clone raso, o changelog mostra só as versões atuais com aviso e o `--check` não reprova; `publicar.yml` usa `fetch-depth: 0` e falha se raso. Nada de data de geração nas páginas (saída determinística).
+`git log --first-parent --reverse --format=%H%x09%ct%x09%s -- .claude-plugin/marketplace.json` (data do commit convertida para o dia em UTC; `%cs` sairia no fuso do commit; `--first-parent` conta a versão pelo commit que a publicou na linha principal, sem intercalar branches paralelas) e `git show <h>:.claude-plugin/marketplace.json` por commit; cada mudança de `version` vira entrada (plugin, versão, data, assunto, hash curto), sem e-mail de autor. Versão do marketplace ainda sem commit aparece no topo como "versão atual". Plugin que sai e volta na mesma versão não ganha entrada nova. Sem git ou com clone raso, o changelog mostra só as versões atuais com aviso e o `--check` não reprova; `publicar.yml` usa `fetch-depth: 0` e falha se raso. Nada de data de geração nas páginas (saída determinística).
 
 ## Alternativas consideradas
 | Opção | Prós | Contras |

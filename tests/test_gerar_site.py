@@ -404,6 +404,97 @@ class TestCatalogoEPerfil(unittest.TestCase):
         self.assertIn(".claude-plugin/marketplace.json: arquivo ausente", err)
 
 
+@unittest.skipUnless(shutil.which("git"), "sem git")
+class TestChangelog(unittest.TestCase):  # CA-13
+    EMAIL = "autora@exemplo.invalid"
+
+    def setUp(self):
+        self.a = ArvoreSite()
+        self.addCleanup(self.a.limpar)
+        self.git("init", "-q", "-b", "main")
+        for data, versao, desc, assunto in [
+                ("2026-01-02T23:30:00-03:00", "1.0.0", "N.", "Publica o fluxo 1.0.0"),
+                ("2026-02-03T10:00:00+00:00", "1.0.0", "Núcleo.", "Ajusta a descrição sem subir versão"),
+                ("2026-03-04T10:00:00+00:00", "1.1.0", "Núcleo.", "Publica o fluxo 1.1.0 <b>")]:
+            self.a.json(".claude-plugin/marketplace.json", {"plugins": [
+                {"name": "fluxo", "source": "./plugins/fluxo", "description": desc, "version": versao}]})
+            self.git("add", "-A")
+            self.git("commit", "-q", "-m", assunto, env={"GIT_AUTHOR_DATE": data, "GIT_COMMITTER_DATE": data})
+
+    def git(self, *args, env=None, cwd=None):
+        ambiente = {**os.environ, "GIT_AUTHOR_NAME": "Autora", "GIT_AUTHOR_EMAIL": self.EMAIL,
+                    "GIT_COMMITTER_NAME": "Autora", "GIT_COMMITTER_EMAIL": self.EMAIL, "GIT_CONFIG_GLOBAL": os.devnull,
+                    "GIT_CONFIG_NOSYSTEM": "1", **(env or {})}
+        subprocess.run(["git", *args], cwd=cwd or self.a.raiz, env=ambiente, check=True, capture_output=True)
+
+    def test_lista_versoes_com_data_utc_e_assunto_sem_email(self):
+        g, arquivos = self.a.gerar()
+        self.assertEqual([], g.erros)
+        self.assertEqual([], g.avisos)
+        self.assertEqual(["1.1.0", "1.0.0"], [v[0] for v in g.historico()["fluxo"]])
+        texto = arquivos["pt-BR/changelog.html"].decode()
+        self.assertIn('<time datetime="2026-03-04">2026-03-04</time> · <span>Publica o fluxo 1.1.0 &lt;b&gt;</span>', texto)
+        self.assertIn('<time datetime="2026-01-03">', texto)  # 23:30 em -03:00 é dia 3 em UTC
+        self.assertNotIn("Ajusta a descrição", texto)  # sem mudança de versão não entra
+        self.assertLess(texto.index("1.1.0"), texto.index("1.0.0"))
+        for nome, dados in arquivos.items():
+            self.assertNotIn(self.EMAIL, dados.decode("utf-8", "replace"), nome)
+        self.assertIn('<span lang="pt-BR">Publica o fluxo 1.1.0', arquivos["en/changelog.html"].decode())
+
+    def test_clone_raso_degrada_sem_reprovar(self):
+        clone = os.path.join(self.a.raiz, "..", os.path.basename(self.a.raiz) + "-raso")
+        self.addCleanup(shutil.rmtree, clone, True)
+        self.git("clone", "-q", "--depth", "1", "file://" + self.a.raiz, clone, cwd=os.path.dirname(self.a.raiz))
+        shutil.copytree(os.path.join(self.a.raiz, "docs"), os.path.join(clone, "docs"), dirs_exist_ok=True)
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            codigo = gerar_site.main(["--raiz", clone, "--check"])
+        self.assertEqual(0, codigo, err.getvalue())
+        self.assertIn("aviso: changelog: histórico do git indisponível", err.getvalue())
+        g = gerar_site.Gerador(clone)
+        texto = g.gerar()["pt-BR/changelog.html"].decode()
+        self.assertIn("só as versões atuais", texto)
+        self.assertIn('<span class="versao">1.1.0</span> · versão atual', texto)
+
+    def test_commit_com_json_estranho_e_determinismo(self):
+        for conteudo, msg in [("{nao é json", "quebra"), ('{"plugins": null}', "nulo")]:
+            self.a.arquivo(".claude-plugin/marketplace.json", conteudo)
+            self.git("add", "-A")
+            self.git("commit", "-q", "-m", msg)
+        self.a.json(".claude-plugin/marketplace.json", {"plugins": [
+            {"name": "fluxo", "source": "./plugins/fluxo", "description": "N.", "version": "1.2.0"}]})
+        g, um = self.a.gerar()
+        self.assertEqual([], g.erros)
+        texto = um["pt-BR/changelog.html"].decode()
+        self.assertIn('<span class="versao">1.2.0</span> · versão atual', texto)  # bump ainda sem commit
+        self.assertIn("Publica o fluxo 1.1.0", texto)
+        self.assertEqual(um, gerar_site.Gerador(self.a.raiz).gerar())
+
+    def test_merge_conta_pelo_primeiro_pai(self):
+        self.git("checkout", "-q", "-b", "paralela")
+        self.a.json(".claude-plugin/marketplace.json", {"plugins": [
+            {"name": "fluxo", "source": "./plugins/fluxo", "description": "N.", "version": "9.0.0-rascunho"}]})
+        self.git("commit", "-q", "-am", "Rascunho na branch")
+        self.a.json(".claude-plugin/marketplace.json", {"plugins": [
+            {"name": "fluxo", "source": "./plugins/fluxo", "description": "N.", "version": "2.0.0"}]})
+        self.git("commit", "-q", "-am", "Publica o fluxo 2.0.0")
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "-m", "Merge da paralela", "paralela")
+        g = gerar_site.Gerador(self.a.raiz)
+        g.gerar()
+        self.assertEqual(["2.0.0", "1.1.0", "1.0.0"], [v[0] for v in g.historico()["fluxo"]])
+        self.assertEqual("Merge da paralela", g.historico()["fluxo"][0][2])
+
+    def test_sem_git_degrada(self):
+        original = gerar_site.GIT
+        gerar_site.GIT = "git-que-nao-existe"
+        self.addCleanup(setattr, gerar_site, "GIT", original)
+        g, arquivos = self.a.gerar()
+        self.assertEqual([], g.erros)
+        self.assertTrue(g.avisos)
+        self.assertIn("1.1.0</span> · current version", arquivos["en/changelog.html"].decode())
+
+
 class TestSiteDoRepositorio(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

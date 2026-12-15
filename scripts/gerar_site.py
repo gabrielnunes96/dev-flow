@@ -8,6 +8,8 @@ Fontes (ADR 0002, 0006):
   docs/site/midia/*                             vídeo, legenda e imagens copiados para _site/midia/
   .claude-plugin/marketplace.json + plugins/*   catálogo gerado (<idioma>/catalogo.html), grupos em docs/site/grupos.json
   plugins/fluxo/schema/projeto.schema.json      referência do perfil gerada (<idioma>/perfil.html)
+  git log/show de .claude-plugin/marketplace.json  changelog por plugin (<idioma>/changelog.html, ADR 0005);
+                                                sem git ou com clone raso: só as versões atuais, com aviso (não reprova)
   docs/site/conteudo/en/catalogo.json           descrições em inglês do catálogo e do perfil (falta ou sobra = erro)
 
 Frontmatter de página (entre linhas '---', uma 'chave: valor' por linha):
@@ -33,9 +35,11 @@ import os
 import posixpath
 import re
 import shutil
+import subprocess
 import sys
 import urllib.parse
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from string import Template
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -44,6 +48,7 @@ from markdown_site import converter  # noqa: E402
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 IDIOMAS = ("pt-BR", "en")
 REPO_URL = "https://github.com/gabrielnunes96/dev-flow/blob/main/"  # arquivo; pasta usa tree/main/
+GIT = "git"  # trocado nos testes para simular máquina sem git
 MARCADOR = ".gerado-por-gerar_site"  # gravar só apaga pasta de saída com este arquivo
 TIPOS = {"pagina", "guia", "principio"}
 CAMPOS = ("titulo", "descricao", "secao", "ordem", "tipo")
@@ -77,6 +82,11 @@ REFERENCIA = {
                          "Gerado do <code>projeto.schema.json</code>; confira o seu com "
                          "<code>python -I plugins/fluxo/scripts/perfil.py validar</code>."),
         "tipo": "Tipo", "obrigatorio": "obrigatório", "campo": "Campo", "descricao": "Descrição",
+        "changelog": ("Histórico de versões", "Versões publicadas de cada plugin, com data e mensagem do commit."),
+        "changelog_intro": ("Gerado do histórico do git do <code>marketplace.json</code>: cada mudança de versão "
+                            "de um plugin, com a data e a mensagem do commit que a publicou."),
+        "degradado": "Histórico do git indisponível nesta geração (sem git ou clone raso): só as versões atuais.",
+        "atual": "versão atual (ainda sem histórico)",
     },
     "en": {
         "secao": "Reference", "versao": "version", "modelo": "model", "skills": "Skills", "agentes": "Agents",
@@ -88,6 +98,12 @@ REFERENCIA = {
                          "<code>python -I plugins/fluxo/scripts/perfil.py validar</code>. "
                          "Field descriptions inside each section are kept in Portuguese, as in the schema."),
         "tipo": "Type", "obrigatorio": "required", "campo": "Field", "descricao": "Description",
+        "changelog": ("Version history", "Published versions of each plugin, with the commit's date and message."),
+        "changelog_intro": ("Generated from the git history of <code>marketplace.json</code>: each version change "
+                            "of a plugin, with the date and message of the commit that published it. "
+                            "Commit messages are in Portuguese."),
+        "degradado": "Git history unavailable for this build (no git or shallow clone): current versions only.",
+        "atual": "current version (no history yet)",
     },
 }
 EXT_TEMA = {".css", ".js", ".woff2", ".svg", ".png", ".ico"}
@@ -186,6 +202,7 @@ class Gerador:
         self.paginas: dict[str, dict[str, Pagina]] = {i: {} for i in IDIOMAS}
         self.arquivos: dict[str, bytes] = {}  # caminho de saída → conteúdo
         self.plugins: list = []  # catálogo lido do marketplace (gerar_referencias)
+        self.avisos: list[str] = []  # não reprovam o --check (ex.: changelog sem histórico)
 
     def erro(self, arquivo: str, motivo: str):
         self.erros.append(f"{arquivo}: {motivo}")
@@ -357,6 +374,81 @@ class Gerador:
                                 *self._html_catalogo(idioma, texto))
             self._pagina_gerada(idioma, "perfil", SCHEMA, r["perfil"], 901,
                                 *self._html_perfil(idioma, schema, texto))
+        historico = self.historico()
+        for idioma in IDIOMAS:
+            self._pagina_gerada(idioma, "changelog", MARKETPLACE, REFERENCIA[idioma]["changelog"], 902,
+                                *self._html_changelog(idioma, historico))
+
+    def _git(self, *args) -> str | None:
+        """Saída de um comando git na raiz, ou None se o git faltar ou falhar. Ignora GIT_* herdadas (hooks, CI)."""
+        ambiente = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        ambiente["LC_ALL"] = "C"
+        try:
+            r = subprocess.run([GIT, "-C", self.raiz, *args], capture_output=True, text=True, encoding="utf-8",
+                               errors="replace", env=ambiente, timeout=60)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        return r.stdout if r.returncode == 0 else None
+
+    def historico(self) -> dict | None:
+        """{plugin: [(versão, data, assunto, hash curto)]} do mais novo ao mais antigo; None sem histórico."""
+        topo = self._git("rev-parse", "--show-toplevel")
+        raso = self._git("rev-parse", "--is-shallow-repository")
+        if topo is None or os.path.realpath(topo.strip()) != os.path.realpath(self.raiz) or raso is None \
+                or raso.strip() != "false":
+            self.avisos.append("changelog: histórico do git indisponível (sem git, fora do repositório ou clone "
+                               "raso); o site mostra só as versões atuais")
+            return None
+        # --first-parent: a versão vale pelo commit que a publicou na linha principal, não por branches paralelas
+        log = self._git("log", "--first-parent", "--reverse", "--format=%H%x09%ct%x09%s", "--", MARKETPLACE) or ""
+        vistos: dict[str, str] = {}
+        historico: dict[str, list] = {}
+        for linha in log.splitlines():
+            commit, instante, assunto = (linha.split("\t", 2) + ["", ""])[:3]
+            try:  # %cs sai no fuso do commit; a data publicada é sempre a do dia em UTC
+                data = datetime.fromtimestamp(int(instante), timezone.utc).strftime("%Y-%m-%d")
+            except ValueError:
+                continue
+            conteudo = self._git("show", f"{commit}:{MARKETPLACE}")
+            try:
+                plugins = json.loads(conteudo or "").get("plugins")
+            except (ValueError, AttributeError):
+                continue  # versão antiga ilegível não derruba o site
+            if not isinstance(plugins, list):
+                continue
+            for item in plugins:
+                if not isinstance(item, dict):
+                    continue
+                nome, versao = str(item.get("name", "")), str(item.get("version", ""))
+                if nome and versao and vistos.get(nome) != versao:
+                    vistos[nome] = versao
+                    historico.setdefault(nome, []).append((versao, data, assunto, commit[:7]))
+        return {nome: list(reversed(v)) for nome, v in historico.items()}
+
+    def _html_changelog(self, idioma, historico):
+        r, e = REFERENCIA[idioma], html.escape
+        commits = REPO_URL.rsplit("/blob/", 1)[0] + "/commit/"
+        partes, ids = [f"<p>{r['changelog_intro']}</p>"], set()
+        if historico is None:
+            partes.append(f'<aside class="aviso aviso-note" role="note"><p>{r["degradado"]}</p></aside>')
+        lang = ' lang="pt-BR"' if idioma != "pt-BR" else ""
+        for p in self.plugins:
+            n = p["nome"]
+            ids.add(n)
+            partes.append(f'<h2 id="{e(n)}">{e(n)}</h2>')
+            entradas = list((historico or {}).get(n) or [])
+            if not entradas or entradas[0][0] != p["versao"]:  # versão do marketplace ainda sem commit
+                entradas.insert(0, (p["versao"], "", "", ""))
+            itens = []
+            for versao, data, assunto, curto in entradas:
+                if not data:
+                    itens.append(f'<li><span class="versao">{e(versao)}</span> · {r["atual"]}</li>')
+                    continue
+                itens.append(f'<li><span class="versao">{e(versao)}</span> · <time datetime="{e(data)}">{e(data)}</time>'
+                             f' · <span{lang}>{e(assunto)}</span> · <a href="{e(commits + curto)}">'
+                             f'<code>{e(curto)}</code></a></li>')
+            partes.append(f'<ul class="changelog">{"".join(itens)}</ul>')
+        return "\n".join(partes), ids
 
     def _pagina_gerada(self, idioma, caminho, fonte, titulo_descricao, ordem, corpo, ids):
         if caminho in self.paginas[idioma]:
@@ -592,6 +684,8 @@ def main(argv=None) -> int:
     args = p.parse_args(argv)
     g = Gerador(os.path.abspath(args.raiz))
     arquivos = g.gerar()
+    for aviso in g.avisos:
+        print(f"aviso: {aviso}", file=sys.stderr)
     if g.erros:
         print(f"site com {len(g.erros)} erro(s):", file=sys.stderr)
         for e in g.erros:
