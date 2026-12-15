@@ -5,4 +5,20 @@ secao: Start here
 ordem: 0
 tipo: pagina
 ---
-From a request explained in plain text to the PR and the pipeline: functional and technical specs, plan, task-by-task implementation, review, security, validation in the environment and CI/CD — with human approval gates and safeguards that do not depend on the model's memory.
+You explain the request in plain text; dev-flow drives the rest to the pull request and the pipeline — functional and technical specs, plan, task-by-task implementation, review, security and validation in the environment — with you approving each step and safeguards that do not depend on the model's memory.
+
+[See the plugins](catalogo.md) [Profile reference](perfil.md)
+
+## The path of a request
+
+1. **Functional spec** — the request becomes rules, requirements and verifiable acceptance criteria. **You approve.**
+2. **Technical spec** — analyst, architect and security read the real code and propose the design. **You approve.**
+3. **Plan** — the technical spec becomes small tasks, each tied to acceptance criteria. **You approve.**
+4. **Tasks** — each one goes through implementation, tests, review and validation in the environment. **You authorize every commit.**
+5. **Pull request and pipeline** — description ready, green CI and publishing done by a human.
+
+## Where to go next
+
+- [Plugin catalog](catalogo.md): the core, trackers and CI, stacks and extras.
+- [Profile reference](perfil.md): `.claude/projeto.json` field by field.
+- [Version history](changelog.md): what changed in each plugin.

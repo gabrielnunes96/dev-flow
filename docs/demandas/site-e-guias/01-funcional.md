@@ -115,7 +115,7 @@ Dar ao dev-flow uma documentação pública, moderna e bilíngue (pt-BR e inglê
 | # | Dúvida | Para quem | Resposta |
 | --- | --- | --- | --- |
 | D-1 | Conteúdo do about: nome de exibição, trajetória, projetos, links e foto (opcional). | Mantenedor | **Respondida (14/12):** dados do portfólio e do LinkedIn, e foto; ver `insumos/README.md`. |
-| D-2 | Arquivo do vídeo de apresentação (`.mp4`, idealmente com legenda `.vtt`): o LinkedIn exige login e não é acessível desta sessão. | Mantenedor | **Respondida (14/12):** `insumos/apresentacao.mp4` e `insumos/apresentacao.pt-BR.vtt` (legenda gerada com o vídeo). |
+| D-2 | Arquivo do vídeo de apresentação (`.mp4`, idealmente com legenda `.vtt`): o LinkedIn exige login e não é acessível desta sessão. | Mantenedor | **Respondida (14/12):** `apresentacao.mp4` e `apresentacao.pt-BR.vtt` (legenda gerada com o vídeo), movidos para `docs/site/midia/` na T5. |
 | D-3 | Domínio ou subdomínio que vai apontar para a VM. | Mantenedor | **Decidida (14/12):** subdomínio `devflow-docs.duckdns.org`, criado no DuckDNS em 14/12 e já resolvendo para a VM. Entra no Caddyfile como bloco próprio, fora do `DOMINIO` do ToFalany. |
 | D-4 | Sistema operacional da VM e o que já escuta nas portas 80/443 (a aplicação atual usa proxy?). Define se o Caddy serve sozinho ou ganha um bloco no proxy existente. | Mantenedor | **Respondida (14/12):** Ubuntu 24.04 aarch64; já há um Caddy em contêiner nas portas 80/443, então o site entra como bloco nesse Caddy (variante b da ADR 0007). Ver `insumos/README.md`. |
 

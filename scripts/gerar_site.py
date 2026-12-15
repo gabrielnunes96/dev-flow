@@ -57,8 +57,10 @@ PRINCIPIO_H2 = {
     "en": ("What it is", "Why dev-flow does it", "When not to apply", "Where the flow enforces it"),
 }
 TEXTOS = {
-    "pt-BR": {"outro": "English", "nome": "Manual do dev-flow", "menu": "Navegação", "pular": "Pular para o conteúdo"},
-    "en": {"outro": "Português", "nome": "dev-flow manual", "menu": "Navigation", "pular": "Skip to content"},
+    "pt-BR": {"outro": "English", "nome": "Manual do dev-flow", "menu": "Navegação", "pular": "Pular para o conteúdo",
+              "tema": "Tema escuro", "abrir_menu": "Menu"},
+    "en": {"outro": "Português", "nome": "dev-flow manual", "menu": "Navigation", "pular": "Skip to content",
+           "tema": "Dark theme", "abrir_menu": "Menu"},
 }
 MARKETPLACE = ".claude-plugin/marketplace.json"
 SCHEMA = "plugins/fluxo/schema/projeto.schema.json"
@@ -107,7 +109,15 @@ REFERENCIA = {
     },
 }
 EXT_TEMA = {".css", ".js", ".woff2", ".svg", ".png", ".ico"}
-EXT_MIDIA = {".mp4", ".vtt", ".jpg", ".jpeg", ".png", ".webp", ".svg"}
+EXT_MIDIA = {".mp4", ".vtt", ".jpg", ".jpeg", ".png"}  # só formatos com checagem de metadados (_midia_valida)
+TETO_MIDIA = 15 * 1024 * 1024  # D-5: mídia versionada no git, com teto por arquivo
+VIDEO = {"mp4": "midia/apresentacao.mp4", "poster": "midia/apresentacao.jpg", "legenda": "midia/apresentacao.pt-BR.vtt"}
+TEXTOS_VIDEO = {
+    "pt-BR": {"rotulo": "Vídeo de apresentação do dev-flow (3 min, narrado em português)", "legenda": "Português",
+              "sem": "Seu navegador não reproduz vídeo; baixe o arquivo", "baixar": "apresentacao.mp4"},
+    "en": {"rotulo": "dev-flow presentation video (3 min, narrated in Portuguese)", "legenda": "Portuguese",
+           "sem": "Your browser cannot play video; download the file", "baixar": "apresentacao.mp4"},
+}
 
 _FRONTMATTER = re.compile(r"\A---[ \t]*\r?\n(?:(.*?)\r?\n)?---[ \t]*(?:\r?\n|\Z)", re.S)
 _INSEGURO = [
@@ -185,6 +195,161 @@ def _campos(d: dict, prefixo: str = "", profundidade: int = 0) -> list:
         linhas.append((caminho, _tipo(sub), nome in obrigatorios, sub.get("description", "")))
         linhas.extend(_campos(sub, caminho, profundidade + 1))
     return linhas
+
+
+def _estrutura_home(corpo: str) -> tuple[str, str]:
+    """(herói, resto) da home. Convenções do index.md: 1º parágrafo = proposta; parágrafo seguinte só com links =
+    botões (o 1º é o principal); seção (## ) com lista numerada plana = fluxo, cujo item é '**Nome** — descrição' e,
+    terminando em '**texto**', vira ponto de aprovação com o texto no selo; seção com lista plana de links = atalhos
+    ('[título](x): desc'). Lista aninhada ou com parágrafos fica como está.
+    Fora da convenção, o trecho segue intacto (nada se perde)."""
+    partes = re.split(r"(?=<h2 id=)", corpo)
+    inicio, secoes = partes[0], partes[1:]
+    heroi = ""
+    m = re.match(r"\s*<p>(.*?)</p>\s*", inicio, re.S)
+    if m:
+        heroi = f'<p class="proposta">{m.group(1)}</p>'
+        inicio = inicio[m.end():]
+        b = re.match(r'<p>((?:\s*<a href="[^"]*">[^<]*</a>)+)\s*</p>\s*', inicio)
+        if b:
+            links = re.findall(r'<a href="[^"]*">[^<]*</a>', b.group(1))
+            botoes = [l.replace("<a ", f'<a class="botao{" botao-primario" if i == 0 else ""}" ', 1)
+                      for i, l in enumerate(links)]
+            heroi += f'<p class="acoes">{" ".join(botoes)}</p>'
+            inicio = inicio[b.end():]
+        heroi = f'<section class="heroi">{heroi}</section>'
+    resto = [inicio] if inicio.strip() else []
+    for secao in secoes:
+        m = re.match(r'<h2 id="([^"]+)"', secao)
+        if not m:
+            resto.append(secao)
+            continue
+        ident = m.group(1)
+        if "<ol>" in secao:
+            secao = re.sub(r"<ol>.*?</ol>", lambda m: _passos(m.group(0)), secao, count=1, flags=re.S)
+            resto.append(f'<section class="fluxo" aria-labelledby="{ident}">{secao}</section>')
+        elif "<ul>" in secao:
+            secao = re.sub(r"<ul>.*?</ul>", lambda m: _atalhos(m.group(0)), secao, count=1, flags=re.S)
+            resto.append(f'<section aria-labelledby="{ident}">{secao}</section>')
+        else:
+            resto.append(secao)
+    return heroi, "".join(resto)
+
+
+def _lista_plana(lista: str) -> bool:
+    interno = lista[4:-5]
+    return not re.search(r"<(?:ul|ol|p)>", interno)
+
+
+def _passos(lista: str) -> str:
+    if not _lista_plana(lista):
+        return lista
+    itens = []
+    for item in re.findall(r"<li>(.*?)</li>", lista, re.S):
+        m = re.match(r"\s*<strong>(.*?)</strong>\s*(?:—|-)\s*(.*?)\s*$", item, re.S)
+        if not m:
+            itens.append(f'<li class="passo"><span class="passo-desc">{item}</span></li>')
+            continue
+        nome, desc = m.groups()
+        selo = re.search(r"\s*<strong>([^<]*)</strong>\s*$", desc)
+        if selo:
+            desc = desc[:selo.start()]
+            itens.append(f'<li class="passo aprovacao"><span class="passo-nome">{nome}</span>'
+                         f'<span class="passo-desc">{desc}</span><span class="selo">{selo.group(1)}</span></li>')
+        else:
+            itens.append(f'<li class="passo"><span class="passo-nome">{nome}</span>'
+                         f'<span class="passo-desc">{desc}</span></li>')
+    return f'<ol class="passos">{"".join(itens)}</ol>'
+
+
+def _atalhos(lista: str) -> str:
+    if not _lista_plana(lista):
+        return lista
+    itens = []
+    for item in re.findall(r"<li>(.*?)</li>", lista, re.S):
+        m = re.match(r'\s*<a href="([^"]*)">(.*?)</a>\s*:?\s*(.*?)\s*$', item, re.S)
+        if not m:
+            itens.append(f"<li>{item}</li>")
+            continue
+        href, titulo, desc = m.groups()
+        itens.append(f'<li><a href="{href}"><span class="atalho-titulo">{titulo}</span>'
+                     f'<span class="atalho-desc">{desc}</span></a></li>')
+    return f'<ul class="atalhos">{"".join(itens)}</ul>'
+
+
+def _jpeg_tem_metadados(dados: bytes) -> bool:
+    """Percorre os segmentos do JPEG até o início da imagem. Metadados: APP1 (EXIF/XMP), APP13 (IPTC), COM
+    (texto livre). Arquivo malformado (sem SOI, sem chegar ao SOS) conta como suspeito: True."""
+    if dados[:2] != b"\xff\xd8":
+        return True
+    i = 2
+    while i < len(dados):
+        if dados[i] != 0xFF:
+            return True
+        while i < len(dados) and dados[i] == 0xFF:  # bytes de preenchimento antes do marcador
+            i += 1
+        if i >= len(dados):
+            return True
+        marcador = dados[i]
+        i += 1
+        if marcador == 0xDA:  # início dos dados da imagem: cabeçalho lido inteiro
+            return False
+        if marcador in (0x01,) or 0xD0 <= marcador <= 0xD7:  # marcadores sem comprimento
+            continue
+        if marcador in (0xE1, 0xED, 0xFE):
+            return True
+        if i + 2 > len(dados):
+            return True
+        i += int.from_bytes(dados[i:i + 2], "big")
+    return True
+
+
+def _png_tem_metadados(dados: bytes) -> bool:
+    """Percorre os chunks do PNG (comprimento, tipo, dados, CRC); malformado conta como suspeito."""
+    if dados[:8] != b"\x89PNG\r\n\x1a\n":
+        return True
+    i = 8
+    while i + 8 <= len(dados):
+        tamanho, tipo = int.from_bytes(dados[i:i + 4], "big"), dados[i + 4:i + 8]
+        if tipo in (b"eXIf", b"tEXt", b"iTXt", b"zTXt"):
+            return True
+        if tipo == b"IEND":
+            return False
+        i += 12 + tamanho
+    return True
+
+
+_MP4_CONTEINERES = {b"moov", b"trak", b"mdia", b"minf", b"stbl", b"udta", b"meta", b"ilst", b"edts", b"dinf"}
+_MP4_PERMITIDOS = {b"\xa9too"}  # ferramenta que codificou (Lavf/encoder): não identifica ninguém
+
+
+def _mp4_metadados(dados: bytes, inicio: int = 0, fim: int | None = None, profundidade: int = 0) -> list[str]:
+    """Caixas de metadados do MP4 que podem identificar pessoa ou lugar: tags © (exceto ©too), XMP em uuid/XMP_
+    e chaves da Apple (location, author). Percorre só a árvore de caixas, sem olhar dentro do mdat."""
+    fim = len(dados) if fim is None else fim
+    achados, i = [], inicio
+    while i + 8 <= fim and profundidade < 8:
+        tamanho, tipo = int.from_bytes(dados[i:i + 4], "big"), dados[i + 4:i + 8]
+        cabecalho = 8
+        if tamanho == 1 and i + 16 <= fim:
+            tamanho, cabecalho = int.from_bytes(dados[i + 8:i + 16], "big"), 16
+        elif tamanho == 0:
+            tamanho = fim - i
+        if tamanho < cabecalho or i + tamanho > fim:
+            break
+        corpo = dados[i + cabecalho:i + tamanho]
+        if tipo[:1] == b"\xa9" and tipo not in _MP4_PERMITIDOS:
+            achados.append(tipo.decode("latin-1"))
+        elif tipo in (b"uuid", b"XMP_") and b"xmpmeta" in corpo:
+            achados.append("XMP")
+        elif tipo == b"keys" and re.search(rb"com\.apple\.quicktime\.(location|author|make|model)", corpo):
+            achados.append("keys")
+        elif tipo in _MP4_CONTEINERES:
+            desloc = 4 if tipo == b"meta" and corpo[4:8] != b"hdlr" else 0  # meta pode ser full box
+            achados += _mp4_metadados(dados, i + cabecalho + desloc, i + tamanho, profundidade + 1)
+        i += tamanho
+    return achados
+
 
 
 def _rel(de_saida: str, para_saida: str) -> str:
@@ -547,6 +712,8 @@ class Gerador:
     def montar(self):
         with open(os.path.join(self.tema, "pagina.html"), encoding="utf-8-sig") as f:
             modelo = Template(f.read())
+        self._copiar(self.tema, "tema", EXT_TEMA)
+        self._copiar(self.midia, "midia", EXT_MIDIA)
         for idioma in IDIOMAS:
             outro = IDIOMAS[1 - IDIOMAS.index(idioma)]
             for p in self.paginas[idioma].values():
@@ -561,8 +728,10 @@ class Gerador:
                     "inicio": html.escape(_rel(p.saida, f"{idioma}/index.html")),
                     "menu": self._menu(p),
                     "rotulo_menu": TEXTOS[idioma]["menu"],
+                    "rotulo_tema": TEXTOS[idioma]["tema"],
+                    "rotulo_abrir_menu": TEXTOS[idioma]["abrir_menu"],
                     "pular": TEXTOS[idioma]["pular"],
-                    "conteudo": p.html,
+                    "conteudo": self._home(p) if p.caminho == "index" else p.html,
                     "outro_idioma": outro,
                     "outro_href": html.escape(_rel(p.saida, par.saida)) if par else "",
                     "outro_rotulo": TEXTOS[idioma]["outro"],
@@ -573,8 +742,24 @@ class Gerador:
                     self.erro("docs/site/tema/pagina.html", f"marcador inválido no modelo: {e}")
                     return
         self.arquivos["index.html"] = self._index_raiz().encode("utf-8")
-        self._copiar(self.tema, "tema", EXT_TEMA)
-        self._copiar(self.midia, "midia", EXT_MIDIA)
+
+    def _home(self, p: Pagina) -> str:
+        """Página inicial: o Markdown do index ganha a estrutura do tema (_estrutura_home) e o vídeo, se houver o .mp4."""
+        heroi, resto = _estrutura_home(p.html)
+        return f'<div class="home">{heroi}{self._video(p)}{resto}</div>'
+
+    def _video(self, p: Pagina) -> str:
+        if VIDEO["mp4"] not in self.arquivos:
+            return ""
+        t, raiz = TEXTOS_VIDEO[p.idioma], _rel(p.saida, "x")[:-1]
+        poster = f' poster="{raiz}{VIDEO["poster"]}"' if VIDEO["poster"] in self.arquivos else ""
+        legenda = (f'<track kind="captions" src="{raiz}{VIDEO["legenda"]}" srclang="pt-BR" label="{t["legenda"]}" default>'
+                   if VIDEO["legenda"] in self.arquivos else "")
+        video = (f'<figure class="video"><video controls preload="none" width="1138" height="640"{poster} '
+                 f'aria-label="{t["rotulo"]}"><source src="{raiz}{VIDEO["mp4"]}" type="video/mp4">{legenda}'
+                 f'<p>{t["sem"]}: <a href="{raiz}{VIDEO["mp4"]}">{t["baixar"]}</a>.</p></video>'
+                 f'<figcaption>{t["rotulo"]}</figcaption></figure>')
+        return video
 
     def _index_raiz(self) -> str:
         links = "".join(
@@ -582,7 +767,9 @@ class Gerador:
             for i in IDIOMAS)
         return ('<!doctype html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n'
                 '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-                '<title>dev-flow</title>\n<link rel="stylesheet" href="tema/estilo.css">\n'
+                '<title>dev-flow</title>\n<script src="tema/tema-inicial.js"></script>\n'
+                '<link rel="icon" href="tema/favicon.svg" type="image/svg+xml">\n'
+                '<link rel="stylesheet" href="tema/estilo.css">\n'
                 '<script src="tema/idioma.js"></script>\n</head>\n'
                 f'<body class="escolha-idioma">\n<main>\n<h1>dev-flow</h1>\n<ul>{links}</ul>\n</main>\n</body>\n</html>\n')
 
@@ -600,7 +787,34 @@ class Gerador:
                 if os.path.splitext(nome)[1].lower() not in extensoes:
                     continue
                 with open(caminho, "rb") as f:
-                    self.arquivos[f"{destino}/{rel}"] = f.read()
+                    dados = f.read()
+                fonte = os.path.relpath(caminho, self.raiz).replace(os.sep, "/")
+                if not self._midia_valida(fonte, dados):  # tema e mídia: mesmo controle de metadados
+                    continue
+                self.arquivos[f"{destino}/{rel}"] = dados
+
+    def _midia_valida(self, fonte: str, dados: bytes) -> bool:
+        """Teto de tamanho e nada de metadados que vazem dados (EXIF/GPS em imagem, local em vídeo)."""
+        ok = True
+        if len(dados) > TETO_MIDIA:
+            self.erro(fonte, f"mídia com {len(dados) / (1024 * 1024):.1f} MB passa do teto de 15 MB")
+            ok = False
+        ext = os.path.splitext(fonte)[1].lower()
+        if ext in (".jpg", ".jpeg") and _jpeg_tem_metadados(dados):
+            self.erro(fonte, "JPEG com metadados (EXIF/XMP/IPTC/comentário) ou malformado; limpe com "
+                             "'exiftool -all=' antes de versionar")
+            ok = False
+        if ext == ".png" and _png_tem_metadados(dados):
+            self.erro(fonte, "PNG com metadados (eXIf/tEXt/iTXt/zTXt) ou malformado; remova antes de versionar")
+            ok = False
+        if ext == ".mp4" and (achados := _mp4_metadados(dados)):
+            self.erro(fonte, f"vídeo com metadados ({', '.join(sorted(set(achados)))}); limpe com "
+                             "'ffmpeg -map_metadata -1' antes de versionar")
+            ok = False
+        if ext == ".svg" and re.search(rb"<metadata|<script|<foreignObject|\son[a-z]+\s*=|xlink:href=\"http", dados, re.I):
+            self.erro(fonte, "SVG com metadados, script ou referência externa")
+            ok = False
+        return ok
 
     # ---------- verificação ----------
     def verificar(self):
@@ -617,7 +831,7 @@ class Gerador:
             for regex, motivo in _INSEGURO:
                 if regex.search(texto):
                     self.erro(f"_site/{saida}", f"HTML gerado com {motivo}")
-            for alvo in re.findall(r'(?:src|href)="([^"#?]+)', moldura):
+            for alvo in re.findall(r'(?:src|href|poster)="([^"#?]+)', moldura):
                 if "//" in alvo or alvo.startswith(("mailto:", "http:", "https:")):
                     continue
                 destino = posixpath.normpath(posixpath.join(posixpath.dirname(saida), alvo))

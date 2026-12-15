@@ -90,7 +90,7 @@
         "CA-16"
       ],
       "validacao": "python -m unittest discover -s tests && python -I scripts/gerar_site.py --check && verificação no navegador (Playwright + axe, 360 e 1440 px, claro e escuro)",
-      "estado": "a_fazer",
+      "estado": "andamento",
       "wi": null,
       "commit": null
     },

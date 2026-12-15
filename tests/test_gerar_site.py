@@ -404,6 +404,122 @@ class TestCatalogoEPerfil(unittest.TestCase):
         self.assertIn(".claude-plugin/marketplace.json: arquivo ausente", err)
 
 
+def caixa(tipo, corpo=b""):
+    return (8 + len(corpo)).to_bytes(4, "big") + tipo + corpo
+
+
+JPEG_LIMPO = bytes.fromhex("ffd8ffdb0004") + b"\x00" * 2 + bytes.fromhex("ffda000200ffd9")
+JPEG_EXIF = bytes.fromhex("ffd8ffe1000a") + b"Exif\x00\x00\x00\x00" + bytes.fromhex("ffda000200ffd9")
+
+
+class TestHomeEMidia(unittest.TestCase):  # CA-8, CA-16 (peso)
+    def setUp(self):
+        self.a = ArvoreSite()
+        self.addCleanup(self.a.limpar)
+
+    def midia(self, nome, dados):
+        destino = os.path.join(self.a.raiz, "docs", "site", "midia", nome)
+        os.makedirs(os.path.dirname(destino), exist_ok=True)
+        with open(destino, "wb") as f:
+            f.write(dados)
+
+    def test_sem_video_a_home_nao_tem_video(self):
+        g, arquivos = self.a.gerar()
+        self.assertEqual([], g.erros)
+        for idioma in gerar_site.IDIOMAS:
+            home = arquivos[f"{idioma}/index.html"].decode()
+            self.assertIn('<div class="home">', home)
+            self.assertNotIn("<video", home)
+            self.assertNotIn("midia/", home)
+
+    def test_com_video_tem_poster_preload_none_e_legenda(self):
+        self.midia("apresentacao.mp4", b"\x00\x00\x00\x18ftypmp42")
+        self.midia("apresentacao.jpg", JPEG_LIMPO)
+        self.midia("apresentacao.pt-BR.vtt", b"WEBVTT\n")
+        g, arquivos = self.a.gerar()
+        self.assertEqual([], g.erros)
+        home = arquivos["en/index.html"].decode()
+        self.assertIn('preload="none"', home)
+        self.assertIn('poster="../midia/apresentacao.jpg"', home)
+        self.assertIn('<source src="../midia/apresentacao.mp4" type="video/mp4">', home)
+        self.assertIn('srclang="pt-BR" label="Portuguese"', home)
+        self.assertNotIn("<video", arquivos["en/catalogo.html"].decode())
+
+    def test_midia_com_metadados_ou_grande_e_erro(self):
+        self.midia("foto.jpg", JPEG_EXIF)
+        self.midia("img.png", b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\x05tEXtAutor")
+        self.midia("gps.mp4", caixa(b"moov", caixa(b"udta", caixa(b"\xa9xyz", b"+12.3-45.6/"))))
+        original = gerar_site.TETO_MIDIA
+        gerar_site.TETO_MIDIA = 10
+        self.addCleanup(setattr, gerar_site, "TETO_MIDIA", original)
+        self.midia("grande.vtt", b"WEBVTT\n" + b"x" * 20)
+        g, arquivos = self.a.gerar()
+        erros = "\n".join(g.erros)
+        self.assertIn("midia/foto.jpg: JPEG com metadados", erros)
+        self.assertIn("midia/img.png: PNG com metadados", erros)
+        self.assertIn("midia/gps.mp4: vídeo com metadados (©xyz)", erros)
+        self.assertIn("midia/grande.vtt: mídia com", erros)
+        self.assertNotIn("midia/foto.jpg", arquivos)
+
+    def test_estrutura_da_home(self):  # RF-5
+        corpo = ("Proposta.\n\n[Começar](a.md) [Plugins](b.md)\n\n## Fluxo\n\n1. **Funcional** — regras. **Você aprova.**\n"
+                 "2. **PR** — pronto.\n\n## Atalhos\n\n- [A](a.md): primeiro.\n")
+        self.a.par("index", pagina("Início", "Comece", 0, "pagina", corpo), pagina("Home", "Start", 0, "pagina"))
+        self.a.par("a", pagina(), pagina())
+        self.a.par("b", pagina(), pagina())
+        g, arquivos = self.a.gerar()
+        self.assertEqual([], g.erros)
+        home = arquivos["pt-BR/index.html"].decode()
+        self.assertIn('<section class="heroi"><p class="proposta">Proposta.</p><p class="acoes">'
+                      '<a class="botao botao-primario" href="a.html">Começar</a> <a class="botao" href="b.html">Plugins</a>',
+                      home)
+        self.assertIn('<li class="passo aprovacao"><span class="passo-nome">Funcional</span><span class="passo-desc">'
+                      'regras.</span><span class="selo">Você aprova.</span></li>', home)
+        self.assertIn('<li class="passo"><span class="passo-nome">PR</span><span class="passo-desc">pronto.</span></li>', home)
+        self.assertIn('<section class="fluxo" aria-labelledby="fluxo">', home)
+        self.assertIn('<a href="a.html"><span class="atalho-titulo">A</span><span class="atalho-desc">primeiro.</span></a>',
+                      home)
+
+    def test_jpeg_percorre_segmentos(self):
+        self.assertFalse(gerar_site._jpeg_tem_metadados(JPEG_LIMPO))
+        self.assertTrue(gerar_site._jpeg_tem_metadados(JPEG_EXIF))
+        self.assertTrue(gerar_site._jpeg_tem_metadados(b"\xff\xd8\xff\xff\xe1\x00\x04Ex\xff\xda\x00\x02"))  # preenchimento
+        self.assertTrue(gerar_site._jpeg_tem_metadados(b"\xff\xd8\xff\xfe\x00\x06nome\xff\xda\x00\x02"))  # comentário
+        self.assertTrue(gerar_site._jpeg_tem_metadados(b"nao e jpeg"))
+        self.assertTrue(gerar_site._jpeg_tem_metadados(b"\xff\xd8\xff\xdb\x00\x00"))  # tamanho 0: termina, suspeito
+
+    def test_png_percorre_chunks(self):
+        def chunk(tipo, dados=b""):
+            return len(dados).to_bytes(4, "big") + tipo + dados + b"\x00" * 4
+        assinatura = b"\x89PNG\r\n\x1a\n"
+        limpo = assinatura + chunk(b"IHDR", b"x" * 13) + chunk(b"IDAT", b"..tEXt..eXIf..") + chunk(b"IEND")
+        self.assertFalse(gerar_site._png_tem_metadados(limpo))
+        self.assertTrue(gerar_site._png_tem_metadados(assinatura + chunk(b"tEXt", b"Autor") + chunk(b"IEND")))
+
+    def test_mp4_olha_so_a_arvore_de_caixas(self):
+        ferramenta = caixa(b"moov", caixa(b"udta", caixa(b"meta", b"\x00" * 4 + caixa(b"ilst", caixa(b"\xa9too", b"Lavf")))))
+        self.assertEqual([], gerar_site._mp4_metadados(caixa(b"ftyp", b"isom") + ferramenta + caixa(b"mdat", b"\xa9xyz" * 50)))
+        autor = caixa(b"moov", caixa(b"udta", caixa(b"meta", b"\x00" * 4 + caixa(b"ilst", caixa(b"\xa9ART", b"Fulano")))))
+        self.assertEqual(["©ART"], gerar_site._mp4_metadados(autor))
+        self.assertEqual(["XMP"], gerar_site._mp4_metadados(caixa(b"uuid", b"\x00" * 16 + b"<x:xmpmeta>")))
+        self.assertEqual(["keys"], gerar_site._mp4_metadados(
+            caixa(b"moov", caixa(b"meta", b"\x00" * 4 + caixa(b"keys", b"com.apple.quicktime.location.ISO6709")))))
+
+    def test_home_fora_da_convencao_nao_perde_conteudo(self):
+        corpo = ("Proposta.\n\nTexto com [link](a.md) no meio.\n\n- solto\n\n## Fluxo\n\n1. **A** — x\n   - sub\n"
+                 "2. **B** — y\n")
+        self.a.par("index", pagina("Início", "Comece", 0, "pagina", corpo), pagina("Home", "Start", 0, "pagina"))
+        self.a.par("a", pagina(), pagina())
+        g, arquivos = self.a.gerar()
+        self.assertEqual([], g.erros)
+        home = arquivos["pt-BR/index.html"].decode()
+        self.assertIn("Texto com", home)
+        self.assertIn("<li>solto</li>", home)
+        self.assertIn("<li>sub</li>", home)
+        self.assertNotIn("passos", home)  # lista aninhada fica como está
+        self.assertNotIn('class="acoes"', home)
+
+
 @unittest.skipUnless(shutil.which("git"), "sem git")
 class TestChangelog(unittest.TestCase):  # CA-13
     EMAIL = "autora@exemplo.invalid"
@@ -531,6 +647,18 @@ class TestSiteDoRepositorio(unittest.TestCase):
         for chave, texto in traducoes.items():  # no inglês, toda descrição é a tradução, não o original
             if not chave.startswith("perfil/"):
                 self.assertIn(html.escape(texto), catalogo["en"], chave)
+
+    def test_home_pesa_menos_de_300_kb_sem_video(self):  # CA-16
+        for idioma in gerar_site.IDIOMAS:
+            home = self.arquivos[f"{idioma}/index.html"]
+            total = len(home)
+            for ref in re.findall(r'(?:src|href)="\.\./(tema/[^"]+\.(?:css|js))"', home.decode()):
+                total += len(self.arquivos[ref])
+            self.assertLess(total, 300 * 1024, idioma)
+
+    def test_midia_real_sem_metadados(self):  # D-5
+        self.assertIn("midia/apresentacao.mp4", self.arquivos)
+        self.assertIn("midia/apresentacao.jpg", self.arquivos)
 
     def test_toda_propriedade_do_schema_na_referencia_do_perfil(self):  # CA-7
         with open(os.path.join(RAIZ_REPO, "plugins", "fluxo", "schema", "projeto.schema.json"), encoding="utf-8") as f:

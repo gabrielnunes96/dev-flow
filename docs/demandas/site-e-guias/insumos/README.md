@@ -25,6 +25,7 @@ comando de voz (alvos grandes, rótulos visíveis iguais ao nome acessível, nad
   sem metadados além do encoder.
 - `apresentacao.pt-BR.vtt`: legenda gerada junto com o vídeo (mesma duração). Não há legenda em inglês ainda.
 - Decisão da técnica: o `.mp4` entra no Git em `docs/site/midia/` (teto de 15 MB).
+- Na T5 o vídeo e a legenda foram movidos para `docs/site/midia/`, com o pôster `apresentacao.jpg` (quadro do próprio vídeo, sem metadados).
 
 ## Servidor (D-3 e D-4)
 - Ubuntu 24.04 aarch64. Já existe um Caddy em contêiner ocupando 80/443 para outra aplicação do mantenedor.

@@ -69,7 +69,7 @@ Modelo de ameaças do especialista `seguranca` (STRIDE, 14 itens). Mitigações 
 - HTML gerado sem `<script>` com corpo, sem `style=` e sem `on*=` (teste). O anti-flash de tema fica em `tema-inicial.js`.
 
 **CSP e cabeçalhos no Caddy (achados 9, 10, 11)**
-- `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'none'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests`.
+- `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; media-src 'self'; connect-src 'none'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests`.
 - HSTS 1 ano, sem `includeSubDomains`/`preload` até o mantenedor confirmar os subdomínios.
 - `nosniff`, `Referrer-Policy strict-origin-when-cross-origin`, `Permissions-Policy` restritiva, COOP e CORP `same-origin` (CORP corta o hotlink do vídeo), `-Server`, `file_server` sem `browse`, `Cache-Control` longo em `tema/` e `midia/`.
 
