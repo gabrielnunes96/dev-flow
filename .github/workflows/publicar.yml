@@ -1,0 +1,98 @@
+# Gera o site e envia para o servidor por rsync, com chave que só escreve na pasta do site (ADR 0007).
+# Preparo do servidor e segredos do environment "producao": docs/site/servidor/LEIAME.md.
+name: Publicar o site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+# Dois jobs: o código do repositório roda em "gerar", sem segredo; a chave só existe em "enviar", que não o executa.
+jobs:
+  gerar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # o histórico de versões do site sai do git
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Testes
+        run: python -m unittest discover -s tests
+
+      - name: Gerar o site
+        run: |
+          [ "$(git rev-parse --is-shallow-repository)" = "false" ] || { echo "::error::clone raso: o histórico de versões sairia incompleto"; exit 1; }
+          python -I scripts/gerar_site.py --saida _site
+          printf '%s\n' "$GITHUB_SHA" > _site/version.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: _site/
+          if-no-files-found: error
+          retention-days: 7
+
+  enviar:
+    needs: gerar
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: producao
+      url: https://devflow-docs.duckdns.org
+    env:
+      SITE: https://devflow-docs.duckdns.org
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: _site
+
+      - name: Enviar para o servidor
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          for nome in DEPLOY_HOST DEPLOY_USER DEPLOY_KEY DEPLOY_KNOWN_HOSTS; do
+            [ -n "${!nome}" ] || { echo "::error::segredo $nome ausente no environment producao (docs/site/servidor/LEIAME.md)"; exit 1; }
+          done
+          echo "::add-mask::$DEPLOY_HOST"
+          echo "::add-mask::$DEPLOY_USER"
+          umask 077
+          trap 'rm -rf "$RUNNER_TEMP/ssh"' EXIT
+          mkdir -p "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/ssh/chave"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$RUNNER_TEMP/ssh/known_hosts"
+          [ -s _site/index.html ] && [ -s _site/version.txt ] || { echo "::error::site vazio: nada foi enviado"; exit 1; }
+          rsync -rcz --no-links --delete-after --delay-updates --chmod=D755,F644 --exclude=/.gerado-por-gerar_site \
+            -e "ssh -i $RUNNER_TEMP/ssh/chave -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 -o LogLevel=ERROR -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/ssh/known_hosts" \
+            _site/ "$DEPLOY_USER@$DEPLOY_HOST:./"
+
+      - name: Apagar a chave
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/ssh"
+
+      - name: Conferir o site no ar
+        run: |
+          publicado=$(curl -fsS --retry 5 --retry-delay 3 --retry-all-errors --max-time 20 "$SITE/version.txt")
+          [ "$publicado" = "$GITHUB_SHA" ] || { echo "::error::o site responde com outra versão"; exit 1; }
+          curl -fsSI --max-time 20 "$SITE/pt-BR/index.html" | tr -d '\r' | tr '[:upper:]' '[:lower:]' > cabecalhos.txt
+          for cabecalho in content-security-policy strict-transport-security x-content-type-options referrer-policy; do
+            grep -q "^$cabecalho:" cabecalhos.txt || { echo "::error::cabeçalho ausente: $cabecalho"; exit 1; }
+          done

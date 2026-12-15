@@ -71,11 +71,11 @@ Modelo de ameaças do especialista `seguranca` (STRIDE, 14 itens). Mitigações 
 **CSP e cabeçalhos no Caddy (achados 9, 10, 11)**
 - `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; media-src 'self'; connect-src 'none'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests`.
 - HSTS 1 ano, sem `includeSubDomains`/`preload` até o mantenedor confirmar os subdomínios.
-- `nosniff`, `Referrer-Policy strict-origin-when-cross-origin`, `Permissions-Policy` restritiva, COOP e CORP `same-origin` (CORP corta o hotlink do vídeo), `-Server`, `file_server` sem `browse`, `Cache-Control` longo em `tema/` e `midia/`.
+- `nosniff`, `Referrer-Policy strict-origin-when-cross-origin`, `Permissions-Policy` restritiva, COOP e CORP `same-origin` (CORP corta o hotlink do vídeo), `-Server`, `file_server` sem `browse`, `Cache-Control: no-cache` (guarda, mas confere pelo ETag) em tudo, menos `midia/` (1 dia): os arquivos do tema não têm hash no nome, e cache longo misturaria página nova com CSS antigo.
 
 **Deploy (achados 1, 2, 3, 4, 7, 13, 14)**
 - Usuário `site-deploy`: shell `/bin/sh` (o comando forçado roda pelo shell), sem `sudo`, `docker` ou `adm`, sem grupo da outra aplicação.
-- Chave ed25519 dedicada: `restrict,command="/usr/bin/rrsync -wo /srv/dev-flow-site"`, num `authorized_keys` do root fora da pasta.
+- Chave ed25519 dedicada: `restrict,command="/usr/bin/rrsync -wo -munge /srv/dev-flow-site"` (o `-munge` inutiliza links simbólicos), num `authorized_keys` do root fora da pasta.
 - `Match User site-deploy` com `PermitTTY no`, `AllowTcpForwarding no`, `X11Forwarding no`, `AuthenticationMethods publickey`.
 - `rsync --no-links`. `PasswordAuthentication no` e `PermitRootLogin no` na VM.
 - `known_hosts` vem de segredo (nunca `ssh-keyscan`), com `StrictHostKeyChecking=yes` e `LogLevel=ERROR`, gravado com `umask 077` em `$RUNNER_TEMP` e apagado em `if: always()`.
@@ -84,7 +84,7 @@ Modelo de ameaças do especialista `seguranca` (STRIDE, 14 itens). Mitigações 
 
 **CI (achados 4, 5, 6)**
 - Só `pull_request` (nunca `pull_request_target`); `permissions: contents: read`; `persist-credentials: false`.
-- `publicar.yml`: `on: push: [main]` + `workflow_dispatch`, `if: github.ref == 'refs/heads/main'`, `concurrency: publicar` sem cancelar; gera a partir do checkout de `main`, sem artefato de PR.
+- `publicar.yml`: `on: push: [main]` + `workflow_dispatch`, `if: github.ref == 'refs/heads/main'`, `concurrency: publicar` sem cancelar; gera a partir do checkout de `main`, sem artefato de PR; um job testa e gera sem segredo, e outro, com o environment, só baixa o artefato e envia.
 - Toda action fixada por SHA de 40 caracteres com comentário da versão (teste). `@anthropic-ai/claude-code@<versão exata>` só no `ci.yml`; `publicar.yml` não instala nada de npm.
 
 **Privacidade (achado 12)**
@@ -148,7 +148,7 @@ Modelo de ameaças do especialista `seguranca` (STRIDE, 14 itens). Mitigações 
 | R-10 | Descrições do catálogo: o manual tinha textos curados diferentes do marketplace | Manter textos curados; usar `description` do marketplace | `description` do marketplace (RN-1); o texto curado do manual que valer a pena vai para o `description` |
 | R-11 | Montador de instalação (`docs/manual/index.html:346`, JS 767-807) não citado na funcional | Reimplementar; deixar de fora | Reimplementar em `site.js` lendo os dados do catálogo gerado: CA-9 exige toda seção do manual |
 | R-12 | Tema em `file://` no Firefox: cada arquivo pode ser uma origem para `localStorage` | Aceitar; parâmetro na URL | Aceitar; CA-15 medido por HTTP e no Chromium em `file://` |
-| R-13 | rrsync `-wo` depende do rsync ≥ 3.2.x na VM; o que ocupa 80/443 (D-4) | — | `LEIAME.md` confere `rsync --version` antes; Caddyfile com variantes a/b/c |
+| R-13 | rrsync `-wo` depende do rsync ≥ 3.2.x na VM; o que ocupa 80/443 (D-4) | — | Decidido (D-4): 80/443 são de um Caddy em contêiner, então vale a variante b da ADR 0007 — bloco próprio nesse Caddy e a pasta montada só para leitura. `LEIAME.md` confere `rsync --version` antes e descreve as variantes a e c |
 | R-14 | Mudança de plugin sem bump não aparece no changelog | Complementar com `git log -- plugins/<n>` | Não complementar: a regra do repositório é subir versão ao publicar |
 | D-5 | Vídeo no git cresce o repositório a cada troca | Versionar `.mp4` com teto; manter fora do git e enviar à VM à parte (rsync exclui `midia/video/`) | Versionar em `docs/site/midia/` com teto de 15 MB checado pelo `--check` (aprovação sem escolha explícita; site autocontido e igual em `file://`). Trocar depois é barato: mover para fora e excluir `midia/video/` do rsync |
 | D-6 | Referência do perfil em inglês | Traduzir as 17 propriedades em `catalogo.json`; mostrar a descrição em pt-BR | Traduzir (RN-2: toda página nos dois idiomas) |
