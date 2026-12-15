@@ -125,9 +125,9 @@
         "CA-9"
       ],
       "validacao": "python -m unittest discover -s tests && python -I scripts/gerar_site.py --check",
-      "estado": "andamento",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "013cdc5"
     },
     {
       "id": "T8",
@@ -177,7 +177,7 @@
         "CA-17"
       ],
       "validacao": "python -m unittest discover -s tests && python -I scripts/gerar_site.py --check",
-      "estado": "a_fazer",
+      "estado": "andamento",
       "wi": null,
       "commit": null
     },

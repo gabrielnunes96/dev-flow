@@ -1,0 +1,20 @@
+<h3>Origem</h3>
+<p>Demanda site-e-guias, T7 — CA-9 (RF-6, RN-1).</p>
+
+<h3>Implementação (15/12/2026, commit 013cdc5)</h3>
+<ul>
+  <li><code>comece-aqui</code> e 12 guias em <code>docs/site/conteudo/{pt-BR,en}/</code>, cobrindo as 18 seções do manual antigo, mais os conceitos (de <code>docs/conceitos.md</code>), custo e modelos e Azure Boards.</li>
+  <li>Montador de instalação: opções geradas do catálogo por <code>gerar_site.py</code>; textos por <code>tema/montador.js</code>, arquivo próprio carregado só nessa página (o plano previa <code>site.js</code>).</li>
+  <li>Botão de copiar em todo bloco de código, com aviso para leitor de tela.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p>Tabela de correspondência das 18 seções com um trecho de cada uma nos dois idiomas; todo plugin do catálogo no montador; perfil gerado pelo montador aprovado pelo <code>perfil.py validar</code>. Suíte: 274 testes passando.</p>
+
+<h3>Validação (local, 15/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Chamada</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>axe em 56 páginas, 360 px escuro e 1440 px claro</td><td>OK</td><td>0 violações sérias ou críticas, 0 erros no console, sem rolagem horizontal</td></tr>
+  <tr><td>Montador e copiar no Chrome</td><td>OK</td><td>comandos atualizam; o perfil copiado é JSON válido</td></tr>
+</table>
+<p>Revisão: revisor — 9 achados (nenhum grave); tratados, menos o nome acessível por bloco no botão de copiar (sugestão).</p>
