@@ -3,11 +3,15 @@ import glob
 import json
 import os
 import re
+import sys
 import unittest
 
 from apoio import FLUXO, RAIZ_REPO
 
 import perfil
+
+sys.path.insert(0, os.path.join(RAIZ_REPO, "scripts"))
+import gerar_site  # noqa: E402
 
 PLUGINS = os.path.join(RAIZ_REPO, "plugins")
 
@@ -78,12 +82,15 @@ class MarketplaceTests(unittest.TestCase):
         for agente in glob.glob(os.path.join(PLUGINS, "fluxo", "agents", "*.md")):
             self.assertIn(f"`{os.path.splitext(os.path.basename(agente))[0]}`", medicao, agente)
 
-    def test_readme_e_manual_listam_toda_stack(self):  # stacks-bash-git-linux CA-6
+    def test_readme_e_catalogo_do_site_listam_toda_stack(self):  # stacks-bash-git-linux CA-6, site-e-guias CA-6
         readme = _ler(os.path.join(RAIZ_REPO, "README.md"))
-        manual = _ler(os.path.join(RAIZ_REPO, "docs", "manual", "index.html"))
+        site = gerar_site.Gerador(RAIZ_REPO)
+        arquivos = site.gerar()
+        self.assertEqual([], site.erros)
         for stack in sorted(perfil.STACKS - {"outra"}):
             self.assertIn(f"**stack-{stack}**", readme, stack)
-            self.assertIn(f'n: "stack-{stack}"', manual, stack)
+            for idioma in gerar_site.IDIOMAS:
+                self.assertIn(f'id="stack-{stack}"', arquivos[f"{idioma}/catalogo.html"].decode(), (idioma, stack))
 
     def test_schema_e_perfil_concordam(self):
         schema = json.loads(_ler(os.path.join(FLUXO, "schema", "projeto.schema.json")))

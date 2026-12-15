@@ -1,5 +1,8 @@
-"""Gerador do site (scripts/gerar_site.py) — site-e-guias T2: CA-1, CA-2, CA-3, CA-5, CA-10."""
+"""Gerador do site (scripts/gerar_site.py) — site-e-guias T2 (CA-1, CA-2, CA-3, CA-5, CA-10) e T3 (CA-4, CA-6, CA-7)."""
+import html
 import io
+import json
+import re
 import os
 import shutil
 import subprocess
@@ -27,8 +30,14 @@ PRINCIPIO_EN = ("## What it is\n\nx\n\n## Why dev-flow does it\n\nx\n\n## When n
                 "## Where the flow enforces it\n\nSee [guard](" + gerar_site.REPO_URL + "plugins/guard.py).\n")
 
 
+CATALOGO_MINIMO = {
+    "fluxo": "Core.", "fluxo/skill/task": "Runs a task.", "fluxo/agente/revisor": "Reviews.",
+    "perfil/nome": "Project name.", "perfil/git": "Git policy.",
+}
+
+
 class ArvoreSite:
-    """Raiz temporária com docs/site (tema real do repositório) e páginas de teste."""
+    """Raiz temporária com docs/site (tema real do repositório), páginas de teste e um marketplace mínimo."""
 
     def __init__(self):
         self.raiz = tempfile.mkdtemp(prefix="site-")
@@ -36,6 +45,25 @@ class ArvoreSite:
                         os.path.join(self.raiz, "docs", "site", "tema"))
         self.escrever("pt-BR", "index", pagina("Início", "Comece", 0, "pagina"))
         self.escrever("en", "index", pagina("Home", "Start", 0, "pagina"))
+        self.json(".claude-plugin/marketplace.json", {"plugins": [
+            {"name": "fluxo", "source": "./plugins/fluxo", "description": "Núcleo.", "version": "1.2.3"}]})
+        self.arquivo("plugins/fluxo/skills/task/SKILL.md",
+                     '---\nname: task\ndescription: Executa uma tarefa.\nargument-hint: "[id]"\n---\n')
+        self.arquivo("plugins/fluxo/agents/revisor.md", "---\nname: revisor\ndescription: Revisa.\nmodel: sonnet\n---\n")
+        self.json("plugins/fluxo/schema/projeto.schema.json", {"required": ["nome"], "properties": {
+            "nome": {"type": "string", "description": "Nome."},
+            "git": {"type": "object", "properties": {"push": {"enum": ["humano", "permitido"]}}}}})
+        self.json("docs/site/grupos.json", {"fluxo": "nucleo"})
+        self.json("docs/site/conteudo/en/catalogo.json", CATALOGO_MINIMO)
+
+    def arquivo(self, rel, texto):
+        destino = os.path.join(self.raiz, *rel.split("/"))
+        os.makedirs(os.path.dirname(destino), exist_ok=True)
+        with open(destino, "w", encoding="utf-8") as f:
+            f.write(texto)
+
+    def json(self, rel, dados):
+        self.arquivo(rel, json.dumps(dados, ensure_ascii=False))
 
     def escrever(self, idioma, caminho, texto):
         destino = os.path.join(self.raiz, "docs", "site", "conteudo", idioma, *caminho.split("/")) + ".md"
@@ -123,7 +151,6 @@ class TestGerarSite(unittest.TestCase):
         self.assertIn("link para arquivo inexistente no repositório: plugins/guard.py", err)
 
     def test_principio_completo_passa(self):  # CA-10
-        os.makedirs(os.path.join(self.a.raiz, "plugins"))
         open(os.path.join(self.a.raiz, "plugins", "guard.py"), "w").close()
         self.a.par("principios/x", pagina(tipo="principio", corpo=PRINCIPIO_PT),
                    pagina(tipo="principio", corpo=PRINCIPIO_EN))
@@ -294,11 +321,137 @@ class TestGerarSite(unittest.TestCase):
         self.assertEqual(0, self.a.rodar("--check")[0])
 
 
-class TestSiteDoRepositorio(unittest.TestCase):
-    def test_conteudo_real_passa_no_check(self):  # CA-1, CA-2
-        g = gerar_site.Gerador(RAIZ_REPO)
-        g.gerar()
+class TestCatalogoEPerfil(unittest.TestCase):
+    def setUp(self):
+        self.a = ArvoreSite()
+        self.addCleanup(self.a.limpar)
+
+    def test_catalogo_e_perfil_nos_dois_idiomas(self):  # CA-6, CA-7 (fixture)
+        g, arquivos = self.a.gerar()
         self.assertEqual([], g.erros)
+        pt, en = arquivos["pt-BR/catalogo.html"].decode(), arquivos["en/catalogo.html"].decode()
+        self.assertIn('<h3 id="fluxo">fluxo <span class="versao">versão 1.2.3</span></h3>', pt)
+        self.assertIn('<h3 id="fluxo">fluxo <span class="versao">version 1.2.3</span></h3>', en)
+        self.assertIn('<code>/fluxo:task</code> <span class="dica">[id]</span></dt><dd>Executa uma tarefa.</dd>', pt)
+        self.assertIn("<dd>Runs a task.</dd>", en)
+        self.assertIn('<code>fluxo:revisor</code> <span class="modelo">model: sonnet</span></dt><dd>Reviews.</dd>', en)
+        perfil_en = arquivos["en/perfil.html"].decode()
+        self.assertIn('<h2 id="nome"><code>nome</code></h2><p class="tipo">Type: <code>string</code> · required</p>',
+                      perfil_en)
+        self.assertIn("<p>Git policy.</p>", perfil_en)
+        self.assertIn("<td><code>push</code></td><td><code>humano | permitido</code></td>", perfil_en)
+        self.assertIn('<a href="perfil.html">Profile reference</a>', arquivos["en/index.html"].decode())
+
+    def test_plugin_sem_traducao_e_erro_nomeando_o_plugin(self):  # CA-4
+        self.a.json(".claude-plugin/marketplace.json", {"plugins": [
+            {"name": "fluxo", "source": "./plugins/fluxo", "description": "N.", "version": "1"},
+            {"name": "novo", "source": "./plugins/novo", "description": "Novo.", "version": "0.1.0"}]})
+        self.a.arquivo("plugins/novo/skills/x/SKILL.md", "---\nname: x\ndescription: X.\n---\n")
+        self.a.json("docs/site/grupos.json", {"fluxo": "nucleo", "novo": "extra"})
+        codigo, _, err = self.a.rodar("--check")
+        self.assertEqual(1, codigo)
+        self.assertIn("catalogo.json: falta a tradução de 'novo'", err)
+        self.assertIn("falta a tradução de 'novo/skill/x'", err)
+
+    def test_traducao_sobrando_ou_vazia_e_erro(self):  # CA-4
+        self.a.json("docs/site/conteudo/en/catalogo.json", {**CATALOGO_MINIMO, "velho": "Gone.", "perfil/nome": " "})
+        _, _, err = self.a.rodar("--check")
+        self.assertIn("tradução sem item correspondente: 'velho'", err)
+        self.assertIn("tradução vazia: 'perfil/nome'", err)
+
+    def test_grupo_ausente_ou_sobrando_e_erro(self):
+        self.a.json("docs/site/grupos.json", {"outro": "extra"})
+        _, _, err = self.a.rodar("--check")
+        self.assertIn("grupos.json: plugin fluxo sem grupo válido", err)
+        self.assertIn("grupo para plugin que não está no marketplace: outro", err)
+
+    def test_skill_sem_descricao_e_source_fora_de_plugins(self):
+        self.a.arquivo("plugins/fluxo/skills/task/SKILL.md", "---\nname: task\n---\n")
+        self.a.json(".claude-plugin/marketplace.json", {"plugins": [
+            {"name": "fluxo", "source": "./plugins/fluxo", "description": "N.", "version": "1"},
+            {"name": "fora", "source": "../fora", "description": "F.", "version": "1"}]})
+        _, _, err = self.a.rodar("--check")
+        self.assertIn("plugins/fluxo/skills/task/SKILL.md: frontmatter sem 'description'", err)
+        self.assertIn("plugin fora: source fora de plugins/ ou inexistente", err)
+
+    def test_descricao_com_html_e_escapada(self):
+        self.a.json(".claude-plugin/marketplace.json", {"plugins": [
+            {"name": "fluxo", "source": "./plugins/fluxo", "description": "<img src=x onerror=alert(1)>", "version": "1"}]})
+        g, arquivos = self.a.gerar()
+        self.assertEqual([], g.erros)
+        self.assertIn("&lt;img src=x onerror=alert(1)&gt;", arquivos["pt-BR/catalogo.html"].decode())
+
+    def test_conteudo_nao_pode_usar_caminho_gerado(self):
+        self.a.par("catalogo", pagina(), pagina())
+        _, _, err = self.a.rodar("--check")
+        self.assertIn("pt-BR/catalogo.md: o caminho 'catalogo' é de página gerada", err)
+
+    def test_marketplace_malformado_e_erro_sem_excecao(self):
+        self.a.json(".claude-plugin/marketplace.json", {"plugins": [
+            "texto", {"name": "fluxo", "source": "./plugins/fluxo", "description": "N.", "version": "1"},
+            {"name": "fluxo", "source": "./plugins/fluxo", "description": "N.", "version": "1"}]})
+        self.a.json("docs/site/grupos.json", {"fluxo": ["nucleo"]})
+        codigo, _, err = self.a.rodar("--check")
+        self.assertEqual(1, codigo)
+        self.assertIn("item de plugins inválido", err)
+        self.assertIn("plugin duplicado: fluxo", err)
+        self.assertIn("plugin fluxo sem grupo válido", err)
+
+    def test_marketplace_ausente_e_erro(self):
+        os.remove(os.path.join(self.a.raiz, ".claude-plugin", "marketplace.json"))
+        codigo, _, err = self.a.rodar("--check")
+        self.assertEqual(1, codigo)
+        self.assertIn(".claude-plugin/marketplace.json: arquivo ausente", err)
+
+
+class TestSiteDoRepositorio(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.g = gerar_site.Gerador(RAIZ_REPO)
+        cls.arquivos = cls.g.gerar()
+
+    def test_conteudo_real_passa_no_check(self):  # CA-1, CA-2
+        self.assertEqual([], self.g.erros)
+
+    def test_todo_plugin_skill_e_agente_no_catalogo(self):  # CA-6
+        with open(os.path.join(RAIZ_REPO, ".claude-plugin", "marketplace.json"), encoding="utf-8") as f:
+            marketplace = json.load(f)["plugins"]
+        catalogo = {i: self.arquivos[f"{i}/catalogo.html"].decode() for i in gerar_site.IDIOMAS}
+        for p in marketplace:
+            pasta = os.path.join(RAIZ_REPO, p["source"])
+            for idioma, texto in catalogo.items():
+                rotulo = gerar_site.REFERENCIA[idioma]["versao"]
+                self.assertRegex(texto, rf'<h3 id="{re.escape(p["name"])}">[^<]*<span class="versao">'
+                                        rf'{rotulo} {re.escape(p["version"])}</span>', (idioma, p["name"]))
+            for skill in sorted(os.listdir(os.path.join(pasta, "skills"))) if os.path.isdir(
+                    os.path.join(pasta, "skills")) else []:
+                for texto in catalogo.values():
+                    self.assertRegex(texto, rf"<code>/{re.escape(p['name'])}:{re.escape(skill)}</code>[^\n]*?</dt><dd>[^<]+",
+                                     (p["name"], skill))
+            for agente in sorted(glob_md(os.path.join(pasta, "agents"))):
+                for texto in catalogo.values():
+                    self.assertRegex(texto, rf"<code>{re.escape(p['name'])}:{re.escape(agente)}</code>[^\n]*?</dt><dd>[^<]+",
+                                     (p["name"], agente))
+        with open(os.path.join(RAIZ_REPO, "plugins", "fluxo", "skills", "task", "SKILL.md"), encoding="utf-8") as f:
+            descricao = gerar_site.ler_frontmatter(f.read())[0]["description"]
+        self.assertIn(html.escape(descricao), catalogo["pt-BR"])
+        with open(os.path.join(RAIZ_REPO, *gerar_site.CATALOGO_EN.split("/")), encoding="utf-8") as f:
+            traducoes = json.load(f)
+        for chave, texto in traducoes.items():  # no inglês, toda descrição é a tradução, não o original
+            if not chave.startswith("perfil/"):
+                self.assertIn(html.escape(texto), catalogo["en"], chave)
+
+    def test_toda_propriedade_do_schema_na_referencia_do_perfil(self):  # CA-7
+        with open(os.path.join(RAIZ_REPO, "plugins", "fluxo", "schema", "projeto.schema.json"), encoding="utf-8") as f:
+            props = json.load(f)["properties"]
+        for idioma in gerar_site.IDIOMAS:
+            texto = self.arquivos[f"{idioma}/perfil.html"].decode()
+            for prop in props:
+                self.assertIn(f'<h2 id="{prop}"><code>{prop}</code></h2>', texto, (idioma, prop))
+
+
+def glob_md(pasta):
+    return [n[:-3] for n in os.listdir(pasta) if n.endswith(".md")] if os.path.isdir(pasta) else []
 
 
 if __name__ == "__main__":

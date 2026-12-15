@@ -6,6 +6,9 @@ Fontes (ADR 0002, 0006):
   docs/site/tema/pagina.html                    modelo único (string.Template)
   docs/site/tema/*                              CSS, JS e fontes copiados para _site/tema/
   docs/site/midia/*                             vídeo, legenda e imagens copiados para _site/midia/
+  .claude-plugin/marketplace.json + plugins/*   catálogo gerado (<idioma>/catalogo.html), grupos em docs/site/grupos.json
+  plugins/fluxo/schema/projeto.schema.json      referência do perfil gerada (<idioma>/perfil.html)
+  docs/site/conteudo/en/catalogo.json           descrições em inglês do catálogo e do perfil (falta ou sobra = erro)
 
 Frontmatter de página (entre linhas '---', uma 'chave: valor' por linha):
   titulo, descricao, secao, ordem (inteiro), tipo (pagina | guia | principio)
@@ -25,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import json
 import os
 import posixpath
 import re
@@ -50,6 +54,41 @@ PRINCIPIO_H2 = {
 TEXTOS = {
     "pt-BR": {"outro": "English", "nome": "Manual do dev-flow", "menu": "Navegação", "pular": "Pular para o conteúdo"},
     "en": {"outro": "Português", "nome": "dev-flow manual", "menu": "Navigation", "pular": "Skip to content"},
+}
+MARKETPLACE = ".claude-plugin/marketplace.json"
+SCHEMA = "plugins/fluxo/schema/projeto.schema.json"
+GRUPOS = "docs/site/grupos.json"
+CATALOGO_EN = "docs/site/conteudo/en/catalogo.json"
+ROTULOS_GRUPO = {  # ordem de exibição no catálogo
+    "nucleo": {"pt-BR": "Núcleo", "en": "Core"},
+    "ci": {"pt-BR": "Rastreador e CI/CD", "en": "Tracker and CI/CD"},
+    "linguagem": {"pt-BR": "Linguagens", "en": "Languages"},
+    "banco": {"pt-BR": "Bancos", "en": "Databases"},
+    "infra": {"pt-BR": "Infraestrutura e sistema", "en": "Infrastructure and system"},
+    "extra": {"pt-BR": "Extras", "en": "Extras"},
+}
+REFERENCIA = {
+    "pt-BR": {
+        "secao": "Referência", "versao": "versão", "modelo": "modelo", "skills": "Skills", "agentes": "Agentes",
+        "catalogo": ("Catálogo de plugins", "Todos os plugins do marketplace dev-flow, com versão, skills e agentes."),
+        "catalogo_intro": "Gerado do <code>marketplace.json</code> e do frontmatter de cada skill e agente.",
+        "perfil": ("Referência do perfil", "Cada seção do .claude/projeto.json: campos, tipos e para que servem."),
+        "perfil_intro": ("O perfil <code>.claude/projeto.json</code> guarda tudo o que é específico do projeto. "
+                         "Gerado do <code>projeto.schema.json</code>; confira o seu com "
+                         "<code>python -I plugins/fluxo/scripts/perfil.py validar</code>."),
+        "tipo": "Tipo", "obrigatorio": "obrigatório", "campo": "Campo", "descricao": "Descrição",
+    },
+    "en": {
+        "secao": "Reference", "versao": "version", "modelo": "model", "skills": "Skills", "agentes": "Agents",
+        "catalogo": ("Plugin catalog", "Every plugin in the dev-flow marketplace, with version, skills and agents."),
+        "catalogo_intro": "Generated from <code>marketplace.json</code> and each skill's and agent's frontmatter.",
+        "perfil": ("Profile reference", "Each section of .claude/projeto.json: fields, types and what they are for."),
+        "perfil_intro": ("The profile <code>.claude/projeto.json</code> holds everything specific to the project. "
+                         "Generated from <code>projeto.schema.json</code>; check yours with "
+                         "<code>python -I plugins/fluxo/scripts/perfil.py validar</code>. "
+                         "Field descriptions inside each section are kept in Portuguese, as in the schema."),
+        "tipo": "Type", "obrigatorio": "required", "campo": "Field", "descricao": "Description",
+    },
 }
 EXT_TEMA = {".css", ".js", ".woff2", ".svg", ".png", ".ico"}
 EXT_MIDIA = {".mp4", ".vtt", ".jpg", ".jpeg", ".png", ".webp", ".svg"}
@@ -102,6 +141,36 @@ def ler_frontmatter(texto: str):
     return campos, texto[m.end():]
 
 
+def _tipo(d: dict) -> str:
+    """Tipo legível de uma propriedade do JSON Schema (enum, união, array<itens>)."""
+    if "enum" in d:
+        return " | ".join("null" if v is None else str(v) for v in d["enum"])
+    t = d.get("type")
+    if t == "array" and isinstance(d.get("items"), dict) and d["items"]:
+        return f"array<{_tipo(d['items'])}>"
+    if isinstance(t, list):
+        return " | ".join(t)
+    return t or "—"
+
+
+def _campos(d: dict, prefixo: str = "", profundidade: int = 0) -> list:
+    """[(caminho, tipo, obrigatório, descrição)] dos campos internos de uma propriedade, em profundidade."""
+    if profundidade > 4:
+        return []
+    lista = d.get("type") == "array" and isinstance(d.get("items"), dict)
+    alvo = d["items"] if lista else d
+    linhas = []
+    obrigatorios = set(alvo.get("required", []))
+    for nome, sub in alvo.get("properties", {}).items():
+        if lista:
+            caminho = f"{prefixo}[].{nome}"
+        else:
+            caminho = f"{prefixo}.{nome}" if prefixo else nome
+        linhas.append((caminho, _tipo(sub), nome in obrigatorios, sub.get("description", "")))
+        linhas.extend(_campos(sub, caminho, profundidade + 1))
+    return linhas
+
+
 def _rel(de_saida: str, para_saida: str) -> str:
     """Link relativo do arquivo de_saida para para_saida (ambos relativos à raiz do site)."""
     return posixpath.relpath(para_saida, posixpath.dirname(de_saida) or ".")
@@ -116,6 +185,7 @@ class Gerador:
         self.erros: list[str] = []
         self.paginas: dict[str, dict[str, Pagina]] = {i: {} for i in IDIOMAS}
         self.arquivos: dict[str, bytes] = {}  # caminho de saída → conteúdo
+        self.plugins: list = []  # catálogo lido do marketplace (gerar_referencias)
 
     def erro(self, arquivo: str, motivo: str):
         self.erros.append(f"{arquivo}: {motivo}")
@@ -185,6 +255,170 @@ class Gerador:
                 p.links = doc.links
                 if p.campos["tipo"] == "principio":
                     self._principio(p, doc)
+
+    # ---------- páginas geradas: catálogo e perfil ----------
+    def _ler_json(self, rel: str):
+        try:
+            with open(os.path.join(self.raiz, *rel.split("/")), encoding="utf-8-sig") as f:
+                return json.load(f)
+        except FileNotFoundError:
+            self.erro(rel, "arquivo ausente")
+        except (ValueError, UnicodeDecodeError) as e:
+            self.erro(rel, f"JSON inválido: {e}")
+        return None
+
+    def _frontmatter_de(self, caminho: str) -> dict:
+        rel = os.path.relpath(caminho, self.raiz).replace(os.sep, "/")
+        try:
+            with open(caminho, encoding="utf-8-sig") as f:
+                campos, _ = ler_frontmatter(f.read())
+        except ValueError as e:
+            self.erro(rel, str(e))
+            return {}
+        if not campos or not campos.get("description"):
+            self.erro(rel, "frontmatter sem 'description'")
+            return {}
+        return campos
+
+    def _plugins(self, grupos: dict) -> list:
+        marketplace = self._ler_json(MARKETPLACE)
+        if not isinstance(marketplace, dict):
+            return []
+        raiz_plugins = os.path.realpath(os.path.join(self.raiz, "plugins"))
+        plugins = []
+        for item in marketplace.get("plugins", []):
+            if not isinstance(item, dict) or not isinstance(item.get("name"), str):
+                self.erro(MARKETPLACE, f"item de plugins inválido: {item!r:.80}")
+                continue
+            nome = item["name"]
+            if any(p["nome"] == nome for p in plugins):
+                self.erro(MARKETPLACE, f"plugin duplicado: {nome}")
+                continue
+            pasta = os.path.realpath(os.path.join(self.raiz, str(item.get("source", ""))))
+            try:
+                dentro = os.path.commonpath([raiz_plugins, pasta]) == raiz_plugins
+            except ValueError:  # discos diferentes no Windows
+                dentro = False
+            if not dentro or not os.path.isdir(pasta):
+                self.erro(MARKETPLACE, f"plugin {nome}: source fora de plugins/ ou inexistente")
+                continue
+            grupo = grupos.get(nome)
+            if not isinstance(grupo, str) or grupo not in ROTULOS_GRUPO:
+                self.erro(GRUPOS, f"plugin {nome} sem grupo válido ({', '.join(ROTULOS_GRUPO)})")
+            skills, agentes = [], []
+            pasta_skills = os.path.join(pasta, "skills")
+            for d in sorted(os.listdir(pasta_skills)) if os.path.isdir(pasta_skills) else []:
+                arq = os.path.join(pasta_skills, d, "SKILL.md")
+                if os.path.isfile(arq) and (c := self._frontmatter_de(arq)):
+                    skills.append({"nome": c.get("name") or d, "descricao": c["description"],
+                                   "dica": c.get("argument-hint", "")})
+            pasta_agentes = os.path.join(pasta, "agents")
+            for a in sorted(os.listdir(pasta_agentes)) if os.path.isdir(pasta_agentes) else []:
+                if a.endswith(".md") and (c := self._frontmatter_de(os.path.join(pasta_agentes, a))):
+                    agentes.append({"nome": c.get("name") or a[:-3], "descricao": c["description"],
+                                    "modelo": c.get("model", "")})
+            plugins.append({"nome": nome, "versao": item.get("version", ""), "descricao": item.get("description", ""),
+                            "grupo": grupo, "skills": skills, "agentes": agentes})
+        for sobra in sorted(set(grupos) - {p["nome"] for p in plugins}):
+            self.erro(GRUPOS, f"grupo para plugin que não está no marketplace: {sobra}")
+        return plugins
+
+    def _traducoes(self, plugins: list, schema: dict) -> dict:
+        en = self._ler_json(CATALOGO_EN)
+        if not isinstance(en, dict):
+            return {}
+        esperadas = set()
+        for p in plugins:
+            esperadas.add(p["nome"])
+            esperadas.update(f"{p['nome']}/skill/{s['nome']}" for s in p["skills"])
+            esperadas.update(f"{p['nome']}/agente/{a['nome']}" for a in p["agentes"])
+        esperadas.update(f"perfil/{k}" for k in schema.get("properties", {}))
+        for falta in sorted(esperadas - set(en)):
+            self.erro(CATALOGO_EN, f"falta a tradução de '{falta}'")
+        for sobra in sorted(set(en) - esperadas):
+            self.erro(CATALOGO_EN, f"tradução sem item correspondente: '{sobra}'")
+        for chave in sorted(esperadas & set(en)):
+            if not isinstance(en[chave], str) or not en[chave].strip():
+                self.erro(CATALOGO_EN, f"tradução vazia: '{chave}'")
+        return en
+
+    def gerar_referencias(self):
+        grupos = self._ler_json(GRUPOS)
+        schema = self._ler_json(SCHEMA)
+        grupos = grupos if isinstance(grupos, dict) else {}
+        schema = schema if isinstance(schema, dict) else {}
+        self.plugins = self._plugins(grupos)
+        en = self._traducoes(self.plugins, schema)
+        for idioma in IDIOMAS:
+            def texto(chave, original):
+                return original if idioma == "pt-BR" else en.get(chave, original)
+            r = REFERENCIA[idioma]
+            self._pagina_gerada(idioma, "catalogo", MARKETPLACE, r["catalogo"], 900,
+                                *self._html_catalogo(idioma, texto))
+            self._pagina_gerada(idioma, "perfil", SCHEMA, r["perfil"], 901,
+                                *self._html_perfil(idioma, schema, texto))
+
+    def _pagina_gerada(self, idioma, caminho, fonte, titulo_descricao, ordem, corpo, ids):
+        if caminho in self.paginas[idioma]:
+            self.erro(self.paginas[idioma][caminho].arquivo, f"o caminho '{caminho}' é de página gerada")
+        titulo, descricao = titulo_descricao
+        campos = {"titulo": titulo, "descricao": descricao, "secao": REFERENCIA[idioma]["secao"],
+                  "ordem": str(ordem), "tipo": "pagina"}
+        self.paginas[idioma][caminho] = Pagina(idioma, caminho, fonte, campos, "", corpo, ids, [])
+
+    def _html_catalogo(self, idioma, texto):
+        r, e = REFERENCIA[idioma], html.escape
+        partes, ids = [f"<p>{r['catalogo_intro']}</p>"], set()
+        for grupo, rotulos in ROTULOS_GRUPO.items():
+            do_grupo = [p for p in self.plugins if p["grupo"] == grupo]
+            if not do_grupo:
+                continue
+            ids.add(f"grupo-{grupo}")
+            partes.append(f'<h2 id="grupo-{grupo}">{e(rotulos[idioma])}</h2>')
+            for p in do_grupo:
+                n = p["nome"]
+                ids.add(n)
+                partes.append(f'<section class="plugin" aria-labelledby="{e(n)}">'
+                              f'<h3 id="{e(n)}">{e(n)} <span class="versao">{r["versao"]} {e(p["versao"])}</span></h3>'
+                              f'<p>{e(texto(n, p["descricao"]))}</p>')
+                if p["skills"]:
+                    itens = []
+                    for s in p["skills"]:
+                        dica = f' <span class="dica">{e(s["dica"])}</span>' if s["dica"] else ""
+                        itens.append(f'<dt><code>/{e(n)}:{e(s["nome"])}</code>{dica}</dt>'
+                                     f'<dd>{e(texto(f"{n}/skill/{s["nome"]}", s["descricao"]))}</dd>')
+                    partes.append(f'<h4>{r["skills"]}</h4><dl class="itens">{"".join(itens)}</dl>')
+                if p["agentes"]:
+                    itens = []
+                    for a in p["agentes"]:
+                        modelo = f' <span class="modelo">{r["modelo"]}: {e(a["modelo"])}</span>' if a["modelo"] else ""
+                        itens.append(f'<dt><code>{e(n)}:{e(a["nome"])}</code>{modelo}</dt>'
+                                     f'<dd>{e(texto(f"{n}/agente/{a["nome"]}", a["descricao"]))}</dd>')
+                    partes.append(f'<h4>{r["agentes"]}</h4><dl class="itens">{"".join(itens)}</dl>')
+                partes.append("</section>")
+        return "\n".join(partes), ids
+
+    def _html_perfil(self, idioma, schema, texto):
+        r, e = REFERENCIA[idioma], html.escape
+        obrigatorios = set(schema.get("required", []))
+        partes, ids = [f"<p>{r['perfil_intro']}</p>"], set()
+        for nome, prop in schema.get("properties", {}).items():
+            ids.add(nome)
+            req = f" · {r['obrigatorio']}" if nome in obrigatorios else ""
+            partes.append(f'<h2 id="{e(nome)}"><code>{e(nome)}</code></h2>'
+                          f'<p class="tipo">{r["tipo"]}: <code>{e(_tipo(prop))}</code>{req}</p>')
+            descricao = texto(f"perfil/{nome}", prop.get("description", ""))
+            if descricao:
+                partes.append(f"<p>{e(descricao)}</p>")
+            linhas = _campos(prop)
+            if linhas:
+                lang = ' lang="pt-BR"' if idioma != "pt-BR" else ""
+                corpo = "".join(
+                    f'<tr><td><code>{e(c)}</code></td><td><code>{e(t)}</code>{" · " + r["obrigatorio"] if o else ""}</td>'
+                    f"<td{lang if d else ''}>{e(d)}</td></tr>" for c, t, o, d in linhas)
+                partes.append(f'<div class="tabela"><table><thead><tr><th>{r["campo"]}</th><th>{r["tipo"]}</th>'
+                              f'<th>{r["descricao"]}</th></tr></thead><tbody>{corpo}</tbody></table></div>')
+        return "\n".join(partes), ids
 
     def _principio(self, p: Pagina, doc):
         h2 = {t[1] for t in doc.titulos if t[0] == 2}
@@ -318,6 +552,7 @@ class Gerador:
     def gerar(self) -> dict[str, bytes]:
         self.carregar()
         self.converter_paginas()
+        self.gerar_referencias()
         modelo = os.path.join(self.tema, "pagina.html")
         if not os.path.isfile(modelo) or os.path.islink(modelo):
             self.erro("docs/site/tema/pagina.html", "modelo da página ausente (ou link simbólico)")
