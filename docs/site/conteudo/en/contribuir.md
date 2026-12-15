@@ -24,7 +24,7 @@ tipo: guia
 
 - `secao` groups the page in the menu; `ordem` (an integer) orders it within the section and sets the order of the sections.
 - `tipo` is `pagina`, `guia` or `principio`. A principle requires the sections `## What it is`, `## Why dev-flow does it`, `## When not to apply` and `## Where the flow enforces it` (in Portuguese: `O que é`, `Por que no dev-flow`, `Quando não aplicar`, `Onde o fluxo garante`) and at least one link to a file that exists in the repository.
-- The page title comes from the frontmatter; do not use `# ` in the body.
+- The page title comes from the frontmatter; do not use `# ` in the body. For a large heading that differs from the menu name, add `chamada:` (the home page uses it).
 
 ## Supported Markdown
 

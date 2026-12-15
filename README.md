@@ -313,3 +313,7 @@ claude plugin validate .
 - Publicar: subir `version` no `plugin.json` alterado e no `marketplace.json`.
 - Conhecimento das stacks: `python -I scripts/atualizar_conhecimento.py` (levanta e regrava as tabelas; `--verificar` confere sem rede). Suíte de comportamento: `python -I scripts/avaliar_agentes.py --listar` / `--comando "<cli>"`. Revisão periódica: skill `atualizar-conhecimento` (em `.claude/skills/`).
 - Conceitos (rules, skills, agentes, hooks, MCP, plugins e quando usar cada um): [`docs/conceitos.md`](docs/conceitos.md). Migração do projeto piloto: [`docs/migracao-projeto-piloto.md`](docs/migracao-projeto-piloto.md).
+
+## Licença
+
+[MIT](LICENSE): pode usar, modificar e distribuir, inclusive em produto pago, mantendo o aviso de autoria.

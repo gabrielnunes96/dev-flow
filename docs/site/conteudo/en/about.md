@@ -9,6 +9,8 @@ tipo: pagina
 
 dev-flow was created by **Gabriel Nunes Campos**, a .NET back-end developer focused on payments and DevOps, based in Belo Horizonte (Brazil) and working remotely. The marketplace packages, as Claude Code and Cursor plugins, the development flow the team uses every day and is developed through that same flow: this site, for example, came from a [demand recorded in the repository](https://github.com/gabrielnunes96/dev-flow/tree/main/docs/demandas/site-e-guias) (in Portuguese), with specs, plan and tasks.
 
+The code is open source under the [MIT license](https://github.com/gabrielnunes96/dev-flow/blob/main/LICENSE).
+
 ## Background
 
 At B2 Pagamentos:

@@ -480,6 +480,17 @@ class TestHomeEMidia(unittest.TestCase):  # CA-8, CA-16 (peso)
         self.assertIn('<a href="a.html"><span class="atalho-titulo">A</span><span class="atalho-desc">primeiro.</span></a>',
                       home)
 
+    def test_chamada_troca_o_titulo_grande_e_nao_o_menu(self):
+        fonte = pagina("Início", "Comece", 0, "pagina").replace("---\n", "---\nchamada: Da demanda ao PR\n", 1)
+        self.a.par("index", fonte, pagina("Home", "Start", 0, "pagina"))
+        g, arquivos = self.a.gerar()
+        self.assertEqual([], g.erros)
+        home = arquivos["pt-BR/index.html"].decode()
+        self.assertIn("<h1>Da demanda ao PR</h1>", home)
+        self.assertIn("<title>Da demanda ao PR · ", home)
+        self.assertIn(">Início</a>", home)
+        self.assertIn("<h1>Home</h1>", arquivos["en/index.html"].decode())
+
     def test_jpeg_percorre_segmentos(self):
         self.assertFalse(gerar_site._jpeg_tem_metadados(JPEG_LIMPO))
         self.assertTrue(gerar_site._jpeg_tem_metadados(JPEG_EXIF))

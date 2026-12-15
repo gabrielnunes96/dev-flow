@@ -14,6 +14,7 @@ Fontes (ADR 0002, 0006):
 
 Frontmatter de página (entre linhas '---', uma 'chave: valor' por linha):
   titulo, descricao, secao, ordem (inteiro), tipo (pagina | guia | principio)
+  chamada (opcional): título grande e da aba, quando deve ser outro; o menu e a busca seguem com o titulo
   tipo principio exige os H2 de PRINCIPIO_H2 no idioma e um link para arquivo do repositório (REPO_URL).
 
 Saída (ADR 0003): _site/index.html (escolha de idioma), _site/<idioma>/<caminho>.html, links relativos,
@@ -816,7 +817,7 @@ class Gerador:
                 raiz_rel = _rel(p.saida, "x")[:-1]  # "../" * profundidade
                 valores = {
                     "idioma": idioma,
-                    "titulo": html.escape(p.campos["titulo"]),
+                    "titulo": html.escape(p.campos.get("chamada") or p.campos["titulo"]),
                     "descricao": html.escape(p.campos["descricao"]),
                     "nome_site": html.escape(TEXTOS[idioma]["nome"]),
                     "raiz": raiz_rel,
