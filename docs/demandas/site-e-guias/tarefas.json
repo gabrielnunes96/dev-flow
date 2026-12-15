@@ -14,7 +14,7 @@
         "CA-5"
       ],
       "validacao": "python -m unittest tests.test_markdown_site",
-      "estado": "a_fazer",
+      "estado": "andamento",
       "wi": null,
       "commit": null
     },
