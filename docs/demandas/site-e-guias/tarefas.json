@@ -107,9 +107,9 @@
         "CA-14"
       ],
       "validacao": "python -m unittest discover -s tests && python -I scripts/gerar_site.py --check && Playwright em file:// sem rede buscando guard",
-      "estado": "andamento",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "88a4c3a"
     },
     {
       "id": "T7",
@@ -125,7 +125,7 @@
         "CA-9"
       ],
       "validacao": "python -m unittest discover -s tests && python -I scripts/gerar_site.py --check",
-      "estado": "a_fazer",
+      "estado": "andamento",
       "wi": null,
       "commit": null
     },
