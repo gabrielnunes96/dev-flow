@@ -9,6 +9,8 @@ tipo: pagina
 
 O dev-flow foi criado por **Gabriel Nunes Campos**, desenvolvedor back-end .NET com foco em meios de pagamento e DevOps, em Belo Horizonte, trabalhando remoto. O marketplace reúne em plugins do Claude Code e do Cursor o fluxo de desenvolvimento que o time usa no dia a dia e é desenvolvido pelo próprio fluxo: este site, por exemplo, nasceu de uma [demanda registrada no repositório](https://github.com/gabrielnunes96/dev-flow/tree/main/docs/demandas/site-e-guias), com especificação, plano e tarefas.
 
+O código é aberto, sob a [licença MIT](https://github.com/gabrielnunes96/dev-flow/blob/main/LICENSE).
+
 ## Trajetória
 
 Na B2 Pagamentos:

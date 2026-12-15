@@ -24,7 +24,7 @@ tipo: guia
 
 - `secao` agrupa a página no menu; `ordem` (inteiro) ordena dentro da seção e define a ordem das seções.
 - `tipo` é `pagina`, `guia` ou `principio`. Princípio exige as seções `## O que é`, `## Por que no dev-flow`, `## Quando não aplicar` e `## Onde o fluxo garante` (em inglês: `What it is`, `Why dev-flow does it`, `When not to apply`, `Where the flow enforces it`) e ao menos um link para um arquivo que exista no repositório.
-- O título da página vem do frontmatter; não use `# ` no corpo.
+- O título da página vem do frontmatter; não use `# ` no corpo. Para um título grande diferente do nome no menu, acrescente `chamada:` (a página inicial usa).
 
 ## O Markdown aceito
 
