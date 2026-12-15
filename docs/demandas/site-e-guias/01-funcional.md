@@ -1,6 +1,6 @@
 # Site de documentação e guias de princípios — Especificação funcional
 
-> Demanda: `site-e-guias` · Versão 1 · 15/12/2026 · Situação: **rascunho**
+> Demanda: `site-e-guias` · Versão 1 · 14/12/2026 · Situação: **aprovada em 14/12/2026**
 
 ## 1. Objetivo
 Dar ao dev-flow uma documentação pública, moderna e bilíngue (pt-BR e inglês), com uma única fonte de conteúdo que não diverge do código, guias que explicam **por que** o fluxo trabalha como trabalha e uma página sobre o autor, publicada automaticamente na VM do mantenedor.
