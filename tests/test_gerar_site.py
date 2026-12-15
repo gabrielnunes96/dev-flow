@@ -660,6 +660,29 @@ class TestSiteDoRepositorio(unittest.TestCase):
         self.assertIn("midia/apresentacao.mp4", self.arquivos)
         self.assertIn("midia/apresentacao.jpg", self.arquivos)
 
+    def test_principios_nos_dois_idiomas_com_secoes(self):  # CA-10 (as seções e o link são conferidos pelo gerador)
+        esperados = {"simplicidade", "solid", "clean-code", "commits-por-tarefa", "testes-por-criterio", "revisao",
+                     "seguranca", "decisoes-registradas", "conhecimento-sempre-atual"}
+        for idioma in gerar_site.IDIOMAS:
+            principios = {c.split("/", 1)[1] for c, p in self.g.paginas[idioma].items()
+                          if p.campos["tipo"] == "principio"}
+            self.assertEqual(esperados, principios, idioma)
+
+    def test_guias_sem_numero_de_versao(self):  # CA-11, RN-8: versão fica no atual.md
+        versao = re.compile(
+            r"(?<![\w./-])v?\d+\.\d+(?:\.\d+)?(?![\w.]*\.(?:md|html|py|json|yml))(?!\d)"  # 3.12, v2.0
+            r"|(?i:\.net\s*\d+\b)"
+            r"|(?i:\b(?:python|node(?:\.js)?|java|kotlin|go|dotnet|php|ruby|rust|spring(?: boot)?|django|"
+            r"fastapi|react|angular|vue|postgres(?:ql)?|mysql|mariadb|mongodb|redis|terraform|kubernetes|docker|"
+            r"pydantic|typescript|ecmascript|es)\s*[v:]?\s*\d+\b)")  # Java 21, .NET 8, Pydantic v2, python:3
+        for idioma in gerar_site.IDIOMAS:
+            for caminho, p in self.g.paginas[idioma].items():
+                if p.campos["tipo"] not in ("guia", "principio"):
+                    continue
+                texto = re.sub(r"```.*?```", "", p.corpo, flags=re.S)  # só blocos de exemplo ficam de fora
+                texto = re.sub(r"\]\([^)]*\)", "]", texto)  # URL do link (o rótulo é conferido)
+                self.assertIsNone(versao.search(texto), f"{p.arquivo}: {versao.search(texto)}")
+
     def test_toda_propriedade_do_schema_na_referencia_do_perfil(self):  # CA-7
         with open(os.path.join(RAIZ_REPO, "plugins", "fluxo", "schema", "projeto.schema.json"), encoding="utf-8") as f:
             props = json.load(f)["properties"]
