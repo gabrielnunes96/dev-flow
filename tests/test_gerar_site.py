@@ -339,7 +339,7 @@ class TestCatalogoEPerfil(unittest.TestCase):
         self.assertIn('<h2 id="nome"><code>nome</code></h2><p class="tipo">Type: <code>string</code> · required</p>',
                       perfil_en)
         self.assertIn("<p>Git policy.</p>", perfil_en)
-        self.assertIn("<td><code>push</code></td><td><code>humano | permitido</code></td>", perfil_en)
+        self.assertIn('<td><code>push</code></td><td><code class="opcoes">humano | permitido</code></td>', perfil_en)
         self.assertIn('<a href="perfil.html">Profile reference</a>', arquivos["en/index.html"].decode())
 
     def test_plugin_sem_traducao_e_erro_nomeando_o_plugin(self):  # CA-4
@@ -747,6 +747,18 @@ class TestSiteDoRepositorio(unittest.TestCase):
                 texto = re.sub(r"```.*?```", "", p.corpo, flags=re.S)  # só blocos de exemplo ficam de fora
                 texto = re.sub(r"\]\([^)]*\)", "]", texto)  # URL do link (o rótulo é conferido)
                 self.assertIsNone(versao.search(texto), f"{p.arquivo}: {versao.search(texto)}")
+
+    def test_codigo_em_tabela_nao_quebra_no_meio(self):
+        css = self.arquivos["tema/estilo.css"].decode()
+        tela = css.split("@media print", 1)[0]
+        self.assertRegex(tela, r"\.tabela code \{[^}]*white-space: nowrap")
+        self.assertRegex(tela, r"\.tabela code\.opcoes \{[^}]*white-space: normal")
+        for idioma in ("pt-BR", "en"):  # lista de opções é longa: sem a classe, esticaria a tabela
+            tabelas = re.findall(r'<div class="tabela">.*?</table>', self.arquivos[f"{idioma}/perfil.html"].decode(), re.S)
+            codigos = re.findall(r"<code([^>]*)>([^<]*)</code>", "".join(tabelas))
+            self.assertTrue(any(" | " in t for _, t in codigos))
+            for attrs, texto in codigos:
+                self.assertEqual(" | " in texto, 'class="opcoes"' in attrs, texto)
 
     def test_toda_propriedade_do_schema_na_referencia_do_perfil(self):  # CA-7
         with open(os.path.join(RAIZ_REPO, "plugins", "fluxo", "schema", "projeto.schema.json"), encoding="utf-8") as f:

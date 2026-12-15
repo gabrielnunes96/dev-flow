@@ -576,6 +576,9 @@ main pre:has(> code.lang-bash), main pre:has(> code.lang-sh), main pre:has(> cod
 }
 .tabela th { background: var(--cor-sutil); font-weight: var(--peso-forte); white-space: nowrap; }
 .tabela tbody tr:last-child td { border-bottom: 0; }
+/* Comando e nome de campo inteiros: sem isto a coluna encolhe e quebra no meio da palavra. Listas de opções quebram nos espaços. */
+.tabela code { overflow-wrap: normal; white-space: nowrap; }
+.tabela code.opcoes { white-space: normal; }
 .tabela .al-centro { text-align: center; }
 .tabela .al-dir { text-align: right; }
 
@@ -861,6 +864,7 @@ body.escolha-idioma a:hover { border-color: var(--cor-acento); background: var(-
   main { max-width: none; padding: var(--espaco-4) 0 0; }
   main a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.85em; word-break: break-all; }
   main pre { white-space: pre-wrap; border-left-color: #000; }
+  .tabela code { white-space: normal; overflow-wrap: anywhere; }
   main pre, .tabela, .aviso, section.plugin, .passo, .atalhos li { break-inside: avoid; }
   main h2, main h3 { break-after: avoid; }
   .tabela { overflow: visible; }
