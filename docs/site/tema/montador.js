@@ -35,8 +35,16 @@
     };
   }
 
+  function marcarNovas(antes, depois) {  // linhas de depois, com as que não existiam em antes marcadas (vírgula final não conta)
+    function chave(linha) { return linha.replace(/,$/, ""); }
+    var conhecidas = antes.split("\n").map(chave);
+    return depois.split("\n").map(function (linha) {
+      return { texto: linha, nova: conhecidas.indexOf(chave(linha)) < 0 };
+    });
+  }
+
   if (typeof module !== "undefined" && module.exports) {  // testes com node
-    module.exports = { montar: montar };
+    module.exports = { montar: montar, marcarNovas: marcarNovas };
     return;
   }
 
@@ -46,10 +54,23 @@
     return Array.prototype.map.call(form.querySelectorAll('input[name="' + nome + '"]:checked'), function (i) { return i.value; });
   }
   var aviso = document.getElementById("aviso");
+  function escrever(codigo, texto, realcar) {  // realçar mostra o que a escolha acrescentou; o texto é o mesmo
+    if (!realcar) { codigo.textContent = texto; return; }
+    var linhas = marcarNovas(codigo.textContent, texto);
+    codigo.textContent = "";
+    linhas.forEach(function (linha, i) {
+      if (i) codigo.append("\n");
+      if (!linha.nova) { codigo.append(linha.texto); return; }
+      var trecho = document.createElement("span");
+      trecho.className = "linha-nova";
+      trecho.textContent = linha.texto;
+      codigo.append(trecho);
+    });
+  }
   function atualizar(ev) {
     var saida = montar(marcados("stack"), form.elements.ci.value, marcados("extra"));
     Object.keys(saida).forEach(function (k) {
-      document.getElementById("montador-" + k).querySelector("code").textContent = saida[k];
+      escrever(document.getElementById("montador-" + k).querySelector("code"), saida[k], !!ev);
     });
     if (ev && aviso) aviso.textContent = form.getAttribute("data-atualizado") + " " + saida.comandos.split("\n").length;
     window.dispatchEvent(new Event("resize"));  // site.js reavalia quais blocos rolam

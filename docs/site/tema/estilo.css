@@ -106,6 +106,9 @@
   --dur-instantanea: 80ms;
   --dur-rapida: 120ms;
   --dur-media: 220ms;
+  --dur-realce: 600ms;      /* realce que se apaga; não desloca nem esconde nada */
+  --dur-pagina: 320ms;      /* chegada do conteúdo ao trocar de página */
+  --dur-marca: 4000ms;      /* volta do nó no sinal da marca: o único movimento contínuo */
   --curva-entrada: cubic-bezier(0.16, 1, 0.3, 1);
   --curva-saida: cubic-bezier(0.7, 0, 0.84, 0);
   --curva-padrao: cubic-bezier(0.65, 0, 0.35, 1);
@@ -246,14 +249,24 @@ main:focus { outline: none; }
   text-decoration: none;
 }
 .marca:hover { color: var(--cor-texto); }
-/* Sinal da marca: um trecho de trilho com um nó (o fluxo em miniatura) */
+/* Sinal da marca: um trecho de trilho com um nó que o percorre, para e segue (o fluxo em miniatura) */
 .marca-sinal {
+  position: relative;
   flex: none;
   width: 1.5rem;
   height: 0.75rem;
-  background:
-    radial-gradient(circle at 75% 50%, var(--cor-acento) 0 0.25rem, transparent 0.27rem),
-    linear-gradient(var(--cor-acento), var(--cor-acento)) 0 50% / 100% var(--trilho) no-repeat;
+  background: linear-gradient(var(--cor-acento), var(--cor-acento)) 0 50% / 100% var(--trilho) no-repeat;
+}
+.marca-sinal::before {
+  content: "";
+  position: absolute;
+  top: 0.125rem;
+  left: 0.875rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--cor-acento);
+  animation: percorrer var(--dur-marca) var(--curva-padrao) infinite;
 }
 /* Busca: só aparece quando busca.js carregou (<html class="js-busca">) */
 .busca { display: none; }
@@ -290,6 +303,8 @@ main:focus { outline: none; }
   border-radius: var(--raio-m);
   background: var(--cor-superficie);
   box-shadow: var(--sombra-2);
+  transform-origin: top center;
+  animation: surgir var(--dur-rapida) var(--curva-entrada);  /* só ao abrir; digitar não repete */
 }
 .busca-estado { margin: 0; padding: var(--espaco-2) var(--espaco-3); color: var(--cor-texto-suave); font-size: var(--texto-sm); }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -531,8 +546,11 @@ main pre:has(> code.lang-bash), main pre:has(> code.lang-sh), main pre:has(> cod
   color: var(--cor-texto);
   font: var(--peso-medio) var(--texto-sm) / 1.2 var(--fonte-texto);
   cursor: pointer;
+  transition: background-color var(--dur-rapida) linear, border-color var(--dur-rapida) linear, transform var(--dur-rapida) var(--curva-padrao);
 }
 .copiar:hover { background: var(--cor-sutil); }
+.copiar:active { transform: scale(0.97); }
+.copiar.copiado { background: var(--cor-acento-suave); border-color: var(--cor-acento); }  /* junto com o texto "Copiado" */
 
 /* Montador de instalação (montador.js): só aparece quando o script carregou */
 .montador { display: none; }
@@ -553,6 +571,7 @@ main pre:has(> code.lang-bash), main pre:has(> code.lang-sh), main pre:has(> cod
   color: var(--cor-texto);
   font: inherit;
 }
+.linha-nova { animation: realce var(--dur-realce) var(--curva-padrao); }  /* o que a última escolha acrescentou */
 
 /* Tabelas: rolagem própria (site.js torna focável quando rola) */
 .tabela {
@@ -753,6 +772,25 @@ main:has(.home) > h1 {
   .passo:last-child::before { bottom: auto; height: 1rem; width: var(--trilho); }
 }
 
+/* O trilho se desenha uma vez, quando a faixa entra na tela (site.js): chega ao losango, espera a aprovação e segue.
+   Só a linha espera pela rolagem; nós e textos estão sempre visíveis. Sem JS, no papel ou com movimento reduzido, tudo pronto. */
+.passos { --recolhido: scaleX(0); }
+.passo { --inicio: calc(var(--ordem, 0) * var(--dur-media)); }
+.passo:nth-child(2) { --ordem: 1; }
+.passo:nth-child(3) { --ordem: 2; }
+.passo:nth-child(4) { --ordem: 3; }
+.passo:nth-child(5) { --ordem: 4; }
+.passo:nth-child(n+6) { --ordem: 5; }
+.passo::before { transform-origin: 0 0; }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .passos.a-percorrer .passo::before { transform: var(--recolhido); }
+  .passos.percorrendo .passo::before {
+    animation: desenhar var(--dur-rapida) linear calc(var(--inicio) + var(--dur-media) - var(--dur-rapida)) backwards;
+  }
+  .passos.percorrendo .passo.aprovacao::after { animation: aprovar var(--dur-media) var(--curva-padrao) var(--inicio); }
+}
+@media (max-width: 39.999rem) { .passos { --recolhido: scaleY(0); } }
+
 /* Vídeo: responsivo, sem salto de layout */
 figure.video { margin-left: 0; margin-right: 0; }
 figure.video video {
@@ -831,13 +869,36 @@ body.escolha-idioma a:hover { border-color: var(--cor-acento); background: var(-
 
 /* ===================== Movimento ===================== */
 @keyframes surgir { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
-@keyframes fade { from { opacity: 0; } }
+@keyframes desenhar { from { transform: var(--recolhido); } }
+@keyframes aprovar { 50% { transform: scale(1.14); } }
+@keyframes percorrer {  /* sai pela direita, volta pela esquerda e descansa no lugar de sempre */
+  0%, 25% { opacity: 1; transform: none; }
+  40% { opacity: 0; transform: translateX(0.375rem); }
+  41% { opacity: 0; transform: translateX(-1rem); }
+  52% { opacity: 1; }
+  85%, 100% { opacity: 1; transform: none; }
+}
+@keyframes chegar { from { opacity: 0; transform: translateY(0.75rem); } }
+@keyframes realce { from { background-color: color-mix(in oklab, var(--cor-acento) 26%, transparent); } }
+
+/* Passagem entre páginas: o conteúdo novo sobe de leve; em telas largas, topo e menu ficam parados.
+   Melhoria progressiva: sem suporte, a troca é direta. */
+@supports (view-transition-name: none) {
+  @media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+    ::view-transition-old(root) { animation-duration: var(--dur-rapida); }
+    ::view-transition-new(root) { animation: chegar var(--dur-pagina) var(--curva-entrada) both; }
+    @media (min-width: 64rem) {
+      .topo { view-transition-name: topo; }
+      .lateral { view-transition-name: lateral; }
+    }
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 0.01ms !important; }
-  .js-pronto .lateral.aberta { animation-name: fade; animation-duration: var(--dur-rapida); }
+  *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
   .atalhos a:hover,
-  .botao-menu:active, .botao-tema:active, .idioma:active, .botao:active { transform: none; }
+  .botao-menu:active, .botao-tema:active, .idioma:active, .botao:active, .copiar:active { transform: none; }
 }
 
 /* Alto contraste (Windows): bordas e foco do sistema */

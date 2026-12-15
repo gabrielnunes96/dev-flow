@@ -41,13 +41,28 @@ class TestOpcoes(unittest.TestCase):
 
 @unittest.skipUnless(NODE, "node não está no PATH")
 class TestMontadorJs(unittest.TestCase):
-    def montar(self, stacks, ci, extras):
+    def chamar(self, funcao, *args):
         codigo = (f"const M=require({json.dumps(MONTADOR_JS)});const E=JSON.parse(require('fs').readFileSync(0,'utf8'));"
-                  "process.stdout.write(JSON.stringify(M.montar(...E)))")
-        r = subprocess.run([NODE, "-e", codigo], input=json.dumps([stacks, ci, extras]), capture_output=True, text=True,
+                  f"process.stdout.write(JSON.stringify(M[{json.dumps(funcao)}](...E)))")
+        r = subprocess.run([NODE, "-e", codigo], input=json.dumps(args), capture_output=True, text=True,
                            encoding="utf-8", timeout=30)
         self.assertEqual(0, r.returncode, r.stderr)
         return json.loads(r.stdout)
+
+    def montar(self, stacks, ci, extras):
+        return self.chamar("montar", stacks, ci, extras)
+
+    def test_realce_marca_so_as_linhas_novas_e_mantem_o_texto(self):
+        for saida in ("comandos", "perfil", "settings"):
+            with self.subTest(saida=saida):
+                antes = self.montar(["node"], "nenhum", [])[saida]
+                depois = self.montar(["node", "docker"], "nenhum", [])[saida]
+                linhas = self.chamar("marcarNovas", antes, depois)
+                self.assertEqual(depois, "\n".join(linha["texto"] for linha in linhas))  # copiar dá o mesmo texto
+                novas = [linha["texto"] for linha in linhas if linha["nova"]]
+                self.assertEqual(1, len(novas), novas)  # a vírgula que a linha anterior ganhou não conta
+                self.assertIn("docker", novas[0])
+                self.assertFalse(any(linha["nova"] for linha in self.chamar("marcarNovas", depois, depois)))
 
     def test_comandos_e_settings(self):
         s = self.montar(["node", "docker"], "github-actions", ["design"])

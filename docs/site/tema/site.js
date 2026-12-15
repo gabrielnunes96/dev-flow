@@ -3,6 +3,7 @@
 //   tema do sistema apaga a escolha (volta a seguir o sistema).
 // - Menu: em telas < 64rem o menu lateral recolhe; o botão controla com aria-expanded. Sem JS, menu sempre aberto.
 // - Blocos de código ganham o botão de copiar.
+// - Faixa do fluxo (home): o trilho se desenha uma vez, quando entra na tela; o movimento em si está no estilo.css.
 // - Blocos de código e tabelas com rolagem horizontal ganham tabindex para rolar pelo teclado.
 (function () {
   "use strict";
@@ -10,6 +11,7 @@
   var CHAVE = "devflow-tema";
   var escuroSistema = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
   var largo = window.matchMedia ? window.matchMedia("(min-width: 64rem)") : null;
+  var reduzido = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
 
   function sistema() { return escuroSistema && escuroSistema.matches ? "escuro" : "claro"; }
   function atual() { return raiz.getAttribute("data-tema") || sistema(); }
@@ -82,9 +84,14 @@
       botao.textContent = rotuloCopiar;
       function avisar(atributo) {
         botao.textContent = principal.getAttribute(atributo);
+        botao.classList.toggle("copiado", atributo === "data-copiado");
         if (aviso) aviso.textContent = botao.textContent;
         window.clearTimeout(volta);
-        volta = window.setTimeout(function () { botao.textContent = rotuloCopiar; if (aviso) aviso.textContent = ""; }, 2000);
+        volta = window.setTimeout(function () {
+          botao.textContent = rotuloCopiar;
+          botao.classList.remove("copiado");
+          if (aviso) aviso.textContent = "";
+        }, 2000);
       }
       botao.addEventListener("click", function () {
         var falha = function () { selecionar(pre); avisar("data-selecionado"); };
@@ -94,6 +101,24 @@
       pre.parentNode.insertBefore(caixa, pre);
       caixa.append(botao, pre);
     });
+  }
+
+  // ---------- faixa do fluxo ----------
+  var passos = document.querySelector(".passos");
+  if (passos && window.IntersectionObserver && reduzido && !reduzido.matches) {
+    new IntersectionObserver(function (entradas, observador) {
+      var entrada = entradas[entradas.length - 1];
+      if (entrada.isIntersecting) {
+        passos.classList.remove("a-percorrer");
+        passos.classList.add("percorrendo");
+        observador.disconnect();
+      } else if (entrada.boundingClientRect.top > 0) {
+        passos.classList.add("a-percorrer");  // ainda abaixo da tela: só a linha do trilho espera
+      } else {
+        passos.classList.remove("a-percorrer");  // a leitura já passou daqui: fica pronto
+        observador.disconnect();
+      }
+    }, { rootMargin: "0px 0px -20% 0px" }).observe(passos);
   }
 
   // ---------- rolagem horizontal acessível por teclado ----------
