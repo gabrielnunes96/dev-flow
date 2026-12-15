@@ -2,6 +2,7 @@
 // - Botão de tema: alterna claro/escuro e persiste em localStorage "devflow-tema". Escolher o mesmo
 //   tema do sistema apaga a escolha (volta a seguir o sistema).
 // - Menu: em telas < 64rem o menu lateral recolhe; o botão controla com aria-expanded. Sem JS, menu sempre aberto.
+//   Em telas largas, a rolagem do menu começa na página atual.
 // - Blocos de código ganham o botão de copiar.
 // - Faixa do fluxo (home): o trilho se desenha uma vez, quando entra na tela; o movimento em si está no estilo.css.
 // - Blocos de código e tabelas com rolagem horizontal ganham tabindex para rolar pelo teclado.
@@ -63,6 +64,15 @@
         botaoMenu.focus();
       }
     });
+  }
+
+  // Menu lateral com rolagem própria: se a página atual ficou fora da vista, leva até ela (sem rolar a página)
+  var itemAtual = menu && menu.querySelector('[aria-current="page"]');
+  if (itemAtual && largo && largo.matches) {
+    var caixaMenu = menu.getBoundingClientRect(), caixaItem = itemAtual.getBoundingClientRect();
+    if (caixaItem.top < caixaMenu.top || caixaItem.bottom > caixaMenu.bottom) {
+      menu.scrollTop += caixaItem.top - caixaMenu.top - (caixaMenu.height - caixaItem.height) / 2;
+    }
   }
 
   // ---------- copiar blocos de código ----------

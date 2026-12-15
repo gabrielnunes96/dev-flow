@@ -268,11 +268,12 @@ main:focus { outline: none; }
   background: var(--cor-acento);
   animation: percorrer var(--dur-marca) var(--curva-padrao) infinite;
 }
-/* Busca: só aparece quando busca.js carregou (<html class="js-busca">) */
+/* Busca: só aparece quando busca.js carregou (<html class="js-busca">) ou enquanto ele é esperado (js-espera) */
 .busca { display: none; }
-.js-busca .busca {
+.js-busca .busca, .js-espera .busca {
   position: relative;
   display: flex;
+  min-width: 0;  /* em tela estreita encolhe com o topo, em vez de passar da borda */
   align-items: center;
   gap: var(--espaco-2);
   flex: 1 1 16rem;
@@ -357,10 +358,10 @@ main:focus { outline: none; }
 .idioma:active,
 .botao:active { transform: scale(0.97); }
 
-/* Botões que só funcionam com JS: aparecem quando site.js carregou e marcou <html class="js-pronto">
+/* Botões que só funcionam com JS: aparecem com <html class="js-espera"> e ficam se site.js marcou "js-pronto"
    (se site.js falhar, nem botão morto nem menu escondido) */
 .botao-menu, .botao-tema { display: none; }
-.js-pronto .botao-menu, .js-pronto .botao-tema { display: inline-flex; }
+:is(.js-espera, .js-pronto) :is(.botao-menu, .botao-tema) { display: inline-flex; }
 
 /* Ícone do menu: três linhas */
 .botao-menu::before {
@@ -372,7 +373,7 @@ main:focus { outline: none; }
     linear-gradient(currentColor, currentColor) 0 50% / 100% var(--trilho) no-repeat,
     linear-gradient(currentColor, currentColor) 0 100% / 100% var(--trilho) no-repeat;
 }
-.botao-menu[aria-expanded="true"] { background: var(--cor-acento-suave); border-color: var(--cor-acento); }
+html:not(.js-espera) .botao-menu[aria-expanded="true"] { background: var(--cor-acento-suave); border-color: var(--cor-acento); }
 
 /* Ícone do tema: disco meio cheio que gira 180° quando o escuro está ativo */
 .botao-tema::before {
@@ -402,7 +403,7 @@ main:focus { outline: none; }
 }
 /* Telas pequenas com JS: o menu recolhe; o botão abre */
 @media (max-width: 63.999rem) {
-  .js-pronto .lateral:not(.aberta) { display: none; }
+  :is(.js-espera, .js-pronto) .lateral:not(.aberta) { display: none; }
   .js-pronto .lateral.aberta { animation: surgir var(--dur-media) var(--curva-entrada) both; transform-origin: top center; }
 }
 
@@ -451,7 +452,7 @@ main {
     flex-wrap: nowrap;
     padding: 0 var(--espaco-5);
   }
-  .js-pronto .botao-menu { display: none; }
+  :is(.js-espera, .js-pronto) .botao-menu { display: none; }
   .corpo {
     grid-template-columns: var(--largura-lateral) minmax(0, 1fr);
     gap: var(--espaco-7);
