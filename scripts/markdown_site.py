@@ -365,7 +365,7 @@ class _Conversor:
                 continue
             m = _ITEM.match(linha)
             if m and not m.group(1):
-                itens.append({"partes": [[m.group(4), n]], "ordenada": m.group(3) is not None, "sub": []})
+                itens.append({"partes": [[m.group(4), n]], "ordenada": m.group(3) is not None, "numero": m.group(3), "sub": []})
             elif m and itens:
                 if len(m.group(1)) > 3:
                     self.doc.erros.append(f"linha {n}: lista com mais de um nível de aninhamento")
@@ -384,7 +384,9 @@ class _Conversor:
             return "ol" if ordenada else "ul"
 
         externa = tag(itens[0]["ordenada"]) if itens else "ul"
-        partes = [f"<{externa}>"]
+        # lista numerada que continua depois de um bloco de código: começa no número escrito
+        inicio = int(itens[0]["numero"]) if externa == "ol" else 1
+        partes = [f"<{externa}>" if inicio == 1 else f'<{externa} start="{inicio}">']
         for item in itens:
             if len(item["partes"]) == 1:
                 corpo = self.inline(*item["partes"][0])

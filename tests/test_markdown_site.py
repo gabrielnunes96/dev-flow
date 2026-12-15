@@ -37,6 +37,11 @@ class TestBlocos(unittest.TestCase):
         self.assertIn("<ul><li>um<ul><li>um.a</li><li>um.b</li></ul></li><li>dois</li></ul>", html)
         self.assertIn("<ol><li>primeiro</li><li>segundo</li></ol>", html)
 
+    def test_lista_numerada_continua_do_numero_escrito(self):
+        html = h("1. um\n\n```\nx\n```\n\n2. dois\n3. tres")
+        self.assertIn('<ol><li>um</li></ol>', html)
+        self.assertIn('<ol start="2"><li>dois</li><li>tres</li></ol>', html)
+
     def test_lista_continua_linha(self):
         self.assertIn("<li>um texto longo</li>", h("- um texto\n  longo"))
 
