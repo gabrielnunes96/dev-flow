@@ -13,8 +13,9 @@ O texto do site deve sair desses dados, sem inventar nada.
   POC de conciliação Visa/Mastercard (8–10h → 3–5h por dia, 50k–100k registros/dia; participação, não liderança).
 - Projetos públicos: dev-flow, ToFalany (app desktop de texto, voz, vídeo e tela com servidor próprio), CustomersService.
 - Links: GitHub https://github.com/gabrielnunes96 · LinkedIn acima · portfólio publicado pelo GitHub Pages do
-  `resume-gabriel` (provável https://gabrielnunes96.github.io/resume-gabriel/, a confirmar).
-- Foto: `foto-autor.jpg` (enviada pelo mantenedor) ou `foto-portfolio.jpg` (a do portfólio); ambas sem EXIF.
+  `resume-gabriel`: https://gabrielnunes96.github.io/resume-gabriel/ (confirmado).
+- Foto: a enviada pelo mantenedor, sem metadados, movida na T9 para `docs/site/midia/autor.jpg`. A `foto-portfolio.jpg`
+  (a do portfólio) não é usada pelo site.
 
 ## Acessibilidade
 Requisito do mantenedor: acessibilidade de verdade, não só formal — o site precisa funcionar bem por teclado e por

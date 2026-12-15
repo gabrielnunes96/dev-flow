@@ -668,6 +668,19 @@ class TestSiteDoRepositorio(unittest.TestCase):
                           if p.campos["tipo"] == "principio"}
             self.assertEqual(esperados, principios, idioma)
 
+    def test_about_e_contribuir_nos_dois_idiomas_e_no_menu(self):  # CA-12
+        for idioma in gerar_site.IDIOMAS:
+            home = self.arquivos[f"{idioma}/index.html"].decode()
+            menu = re.search(r"<nav\b.*?</nav>", home, re.S).group(0)
+            for pagina in ("about.html", "contribuir.html"):
+                self.assertIn(f"{idioma}/{pagina}", self.arquivos)
+                self.assertIn(f'href="{pagina}"', menu, (idioma, pagina))
+            about = self.arquivos[f"{idioma}/about.html"].decode()
+            self.assertIn("Gabriel Nunes Campos", about)
+            self.assertIn('src="../midia/autor.jpg"', about)
+            self.assertIn("gerar_site.py --check", self.arquivos[f"{idioma}/contribuir.html"].decode())
+            self.assertNotRegex(about, r"[\w.+-]+@[\w-]+\.\w+|\(?\d{2}\)?\s?9?\d{4}-\d{4}")  # sem e-mail nem telefone
+
     def test_guias_sem_numero_de_versao(self):  # CA-11, RN-8: versão fica no atual.md
         versao = re.compile(
             r"(?<![\w./-])v?\d+\.\d+(?:\.\d+)?(?![\w.]*\.(?:md|html|py|json|yml))(?!\d)"  # 3.12, v2.0
