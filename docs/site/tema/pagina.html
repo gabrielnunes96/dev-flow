@@ -11,11 +11,21 @@
 <link rel="icon" href="${raiz}tema/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${raiz}tema/estilo.css">
 <script src="${raiz}tema/site.js" defer></script>
+<script src="${raiz}tema/busca.js" defer></script>
 </head>
 <body>
 <a class="pular" href="#conteudo">$pular</a>
 <header class="topo">
   <a class="marca" href="$inicio"><span class="marca-sinal" aria-hidden="true"></span>$nome_site</a>
+  <div class="busca" role="search" data-indice="${indice_busca}" data-base="${base_idioma}" data-achados="$busca_achados" data-achados-corte="$busca_achados_corte" data-carregando="$busca_carregando" data-vazio="$busca_vazio" data-erro="$busca_erro">
+    <label for="busca-campo">$rotulo_busca</label>
+    <input id="busca-campo" type="search" autocomplete="off" spellcheck="false" aria-keyshortcuts="Control+K Meta+K">
+    <span class="so-leitor" role="status"></span>
+    <div class="busca-painel" hidden>
+      <p class="busca-estado" aria-hidden="true"></p>
+      <ul role="list"></ul>
+    </div>
+  </div>
   <div class="ferramentas">
     <button class="botao-menu" type="button" aria-expanded="true" aria-controls="menu-lateral">$rotulo_abrir_menu</button>
     <button class="botao-tema" type="button" aria-pressed="false">$rotulo_tema</button>

@@ -97,7 +97,7 @@
     {
       "id": "T6",
       "titulo": "Busca no cliente",
-      "descricao": "Índice busca-indice.js por idioma (ADR 0004) com escape de <, U+2028 e U+2029; busca.js carregado no primeiro foco, normalização igual em Python e JS (casos fixos no teste), resultado com textContent, atalho / e Esc; alerta de índice > 500 KB.",
+      "descricao": "Índice busca-indice.js por idioma (ADR 0004) com escape de <, U+2028 e U+2029; busca.js carregado no primeiro foco, normalização igual em Python e JS (casos fixos no teste), resultado com textContent, atalho Ctrl+K (tecla única violaria a WCAG 2.1.4) e Esc; alerta de índice > 500 KB.",
       "repo": ".",
       "stack": "python",
       "depende_de": [

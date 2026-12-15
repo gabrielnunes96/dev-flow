@@ -43,7 +43,7 @@ from datetime import datetime, timezone
 from string import Template
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from markdown_site import converter  # noqa: E402
+from markdown_site import converter, texto_puro  # noqa: E402
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 IDIOMAS = ("pt-BR", "en")
@@ -58,9 +58,17 @@ PRINCIPIO_H2 = {
 }
 TEXTOS = {
     "pt-BR": {"outro": "English", "nome": "Manual do dev-flow", "menu": "Navegação", "pular": "Pular para o conteúdo",
-              "tema": "Tema escuro", "abrir_menu": "Menu"},
+              "tema": "Tema escuro", "abrir_menu": "Menu", "busca": "Buscar", "busca_achados": "Páginas encontradas: {n}",
+              "busca_achados_corte": "Páginas encontradas: {n}. Mostrando as {m} primeiras.",
+              "busca_carregando": "Carregando a busca…",
+              "busca_vazio": "Nada encontrado. Tente outra palavra ou só o começo dela.",
+              "busca_erro": "Não foi possível carregar a busca. Use o menu para navegar."},
     "en": {"outro": "Português", "nome": "dev-flow manual", "menu": "Navigation", "pular": "Skip to content",
-           "tema": "Dark theme", "abrir_menu": "Menu"},
+           "tema": "Dark theme", "abrir_menu": "Menu", "busca": "Search", "busca_achados": "Pages found: {n}",
+           "busca_achados_corte": "Pages found: {n}. Showing the first {m}.",
+           "busca_carregando": "Loading the search…",
+           "busca_vazio": "Nothing found. Try another word or just the beginning of it.",
+           "busca_erro": "The search could not be loaded. Use the menu to navigate."},
 }
 MARKETPLACE = ".claude-plugin/marketplace.json"
 SCHEMA = "plugins/fluxo/schema/projeto.schema.json"
@@ -110,6 +118,7 @@ REFERENCIA = {
 }
 EXT_TEMA = {".css", ".js", ".woff2", ".svg", ".png", ".ico"}
 EXT_MIDIA = {".mp4", ".vtt", ".jpg", ".jpeg", ".png"}  # só formatos com checagem de metadados (_midia_valida)
+TETO_INDICE = 500 * 1024  # ADR 0004: acima disso a varredura linear merece revisão (aviso, não erro)
 TETO_MIDIA = 15 * 1024 * 1024  # D-5: mídia versionada no git, com teto por arquivo
 VIDEO = {"mp4": "midia/apresentacao.mp4", "poster": "midia/apresentacao.jpg", "legenda": "midia/apresentacao.pt-BR.vtt"}
 TEXTOS_VIDEO = {
@@ -350,6 +359,12 @@ def _mp4_metadados(dados: bytes, inicio: int = 0, fim: int | None = None, profun
         i += tamanho
     return achados
 
+
+
+def _texto_busca(trecho_html: str) -> str:
+    """Texto visível em uma linha; fim de bloco vira espaço para não juntar palavras vizinhas."""
+    separado = re.sub(r"</(?:p|li|h[1-6]|t[dhr]|d[dt]|pre|div|blockquote)>|<br>", r" \g<0>", trecho_html)
+    return " ".join(texto_puro(separado).split())
 
 
 def _rel(de_saida: str, para_saida: str) -> str:
@@ -731,6 +746,10 @@ class Gerador:
                     "rotulo_tema": TEXTOS[idioma]["tema"],
                     "rotulo_abrir_menu": TEXTOS[idioma]["abrir_menu"],
                     "pular": TEXTOS[idioma]["pular"],
+                    "rotulo_busca": TEXTOS[idioma]["busca"],
+                    **{k: html.escape(v) for k, v in TEXTOS[idioma].items() if k.startswith("busca_")},
+                    "indice_busca": html.escape(_rel(p.saida, f"{idioma}/busca-indice.js")),
+                    "base_idioma": html.escape(_rel(p.saida, f"{idioma}/x")[:-1]),
                     "conteudo": self._home(p) if p.caminho == "index" else p.html,
                     "outro_idioma": outro,
                     "outro_href": html.escape(_rel(p.saida, par.saida)) if par else "",
@@ -741,7 +760,21 @@ class Gerador:
                 except (KeyError, ValueError) as e:
                     self.erro("docs/site/tema/pagina.html", f"marcador inválido no modelo: {e}")
                     return
+            self._indice_busca(idioma)
         self.arquivos["index.html"] = self._index_raiz().encode("utf-8")
+
+    def _indice_busca(self, idioma: str):
+        """<idioma>/busca-indice.js: título, endereço, seção e texto puro de cada página (ADR 0004)."""
+        itens = [{"t": p.campos["titulo"], "u": f"{p.caminho}.html", "s": p.campos["secao"], "x": _texto_busca(p.html)}
+                 for _, p in sorted(self.paginas[idioma].items())]
+        dados = json.dumps(itens, ensure_ascii=False, separators=(",", ":"))
+        for c in ("<", "\u2028", "\u2029"):  # nada que feche um <script> nem quebre linha em JS antigo
+            dados = dados.replace(c, f"\\u{ord(c):04x}")
+        saida = f"{idioma}/busca-indice.js"
+        self.arquivos[saida] = f"window.BUSCA_INDICE={dados};\n".encode("utf-8")
+        if len(self.arquivos[saida]) > TETO_INDICE:
+            self.avisos.append(f"{saida}: índice de busca com {len(self.arquivos[saida]) // 1024} KB (teto de "
+                               f"{TETO_INDICE // 1024} KB); reveja a ADR 0004")
 
     def _home(self, p: Pagina) -> str:
         """Página inicial: o Markdown do index ganha a estrutura do tema (_estrutura_home) e o vídeo, se houver o .mp4."""
