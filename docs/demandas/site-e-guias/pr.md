@@ -17,6 +17,7 @@ Troca o manual em HTML e PDF por um site em português e inglês, gerado do pró
 | T10 | CI no GitHub e actions fixadas por SHA | cc315eb |
 | T11 | Manual HTML, gerador de PDF e PDF removidos | 67637d3 |
 | T12 | Publicação por rsync com chave restrita e guia do servidor | 4432794 |
+| T13 | Doação por Pix na página inicial e na Sobre | 751375b |
 
 ### Impacto em consumidores
 - **Plugins:** nenhuma mudança de comportamento. O `fluxo` vai para 0.6.2 só por descrições novas no schema do perfil.
@@ -24,21 +25,20 @@ Troca o manual em HTML e PDF por um site em português e inglês, gerado do pró
 - **Quem contribui:** plugin, skill ou agente novo passa a exigir a descrição em inglês em `docs/site/conteudo/en/catalogo.json`, e plugin novo, o grupo em `docs/site/grupos.json`. O CI reprova sem isso.
 
 ### Como foi validado
-- **Testes:** 292 passando (`python -m unittest discover -s tests`), além de `gerar_site.py --check`, `sincronizar_hosts.py --check` e `claude plugin validate`.
+- **Testes:** 297 passando (`python -m unittest discover -s tests`), além de `gerar_site.py --check`, `sincronizar_hosts.py --check` e `claude plugin validate`.
 - **Navegador:** axe nas 56 páginas, em 360 px escuro e 1440 px claro, sem violação séria ou crítica, sem erro no console e sem rolagem horizontal. Busca conferida em `file://` sem rede.
 - **Publicação:** ensaiada em contêineres, com os passos reais do workflow contra um Ubuntu 24.04 e o Caddyfile em `caddy:2`. Com a chave de deploy, shell, comando, túnel, leitura e saída da pasta são recusados.
 
 ### Pendências e decisões
-- **Servidor (CA-18 e CA-19):** falta o mantenedor aplicar [`docs/site/servidor/LEIAME.md`](https://github.com/gabrielnunes96/dev-flow/blob/main/docs/site/servidor/LEIAME.md) na VM e criar o environment `producao`. **Até lá, o workflow "Publicar o site" falha a cada push em `main`**, dizendo qual segredo falta.
+- **Servidor (CA-18 e CA-19):** o environment `producao` (só `main`), os segredos, o usuário restrito e a chave estão prontos e testados na VM. Falta ativar o site no Caddy; a primeira publicação depois do merge confirma os dois critérios.
+- **Pix:** falta o mantenedor conferir o QR Code no aplicativo do banco.
 - **Atalho da busca:** é Ctrl+K, e não `/` como no plano. Atalho de tecla única viola a WCAG 2.1.4 e dispara com comando de voz.
 - **Legenda do vídeo:** só em português.
 - **Risco aceito:** a pasta do site na VM não tem limite de disco (descrito no LEIAME).
 
 ### Implantação
-1. Criar o environment `producao` restrito a `main`, antes do merge.
-2. Merge em `main`.
-3. Preparar a VM pelo LEIAME e cadastrar os segredos.
-4. Rodar "Publicar o site" à mão e conferir.
+1. Ativar o bloco do site no Caddy da VM.
+2. Merge em `main`: o workflow "Publicar o site" testa, gera, envia e confere.
 
 Volta: reverter o merge; no servidor, remover a chave e o bloco do Caddy.
 

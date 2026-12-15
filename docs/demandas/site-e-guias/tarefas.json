@@ -230,9 +230,9 @@
         "CA-21"
       ],
       "validacao": "python -m unittest discover -s tests; leitura do QR Code na página renderizada",
-      "estado": "andamento",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "751375b"
     }
   ]
 }

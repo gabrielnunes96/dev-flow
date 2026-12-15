@@ -1,0 +1,19 @@
+<h3>Origem</h3>
+<p>Demanda site-e-guias, T13 — CA-21 (RF-16), pedido do mantenedor em 15/12/2026.</p>
+
+<h3>Implementação (15/12/2026, commit 751375b)</h3>
+<ul>
+  <li>Bloco no fim da página inicial e da Sobre, nos dois idiomas: QR Code, código copia e cola com botão de copiar e aviso para conferir o nome no aplicativo.</li>
+  <li><code>scripts/gerar_site.py</code> monta o código a partir da chave aleatória; a imagem é <code>docs/site/midia/pix.png</code>, sem metadados.</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p><code>tests/test_pix.py</code>: CRC contra o exemplo do Banco Central, campos, só chave aleatória, par código/imagem e bloco nas duas páginas. Suíte: 297 testes passando.</p>
+
+<h3>Validação (local, 15/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Chamada</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>Leitor de QR sobre 12 capturas (360 e 1440 px, claro e escuro, dois idiomas)</td><td>OK</td><td>mesmo código em todas</td></tr>
+  <tr><td>axe WCAG A/AA nas mesmas telas</td><td>OK</td><td>0 violações, sem rolagem horizontal</td></tr>
+  <tr><td>Pix real no aplicativo do banco</td><td>Pendente</td><td>conferência do mantenedor</td></tr>
+</table>
