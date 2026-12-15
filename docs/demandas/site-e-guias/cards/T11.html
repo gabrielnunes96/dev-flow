@@ -1,0 +1,20 @@
+<h3>Origem</h3>
+<p>Demanda site-e-guias, T11 — CA-20 (RF-15, RN-1).</p>
+
+<h3>Implementação (15/12/2026, commit 67637d3)</h3>
+<ul>
+  <li>Removidos <code>docs/manual/index.html</code>, <code>docs/gerar_manual.py</code> e <code>docs/manual-dev-flow.pdf</code>.</li>
+  <li>README e CLAUDE.md apontam para o site e para <code>docs/site/</code>; o perfil lista os workflows do GitHub.</li>
+  <li>Links externos para o manual antigo deixam de funcionar (registrado na funcional).</li>
+</ul>
+
+<h3>Testes unitários</h3>
+<p>Ausência dos três arquivos e apontamento do README e do CLAUDE.md para o site.</p>
+
+<h3>Validação (local, 15/12/2026)</h3>
+<table border="1" cellpadding="4">
+  <tr><th>Chamada</th><th>Status</th><th>Resultado</th></tr>
+  <tr><td>python -m unittest discover -s tests</td><td>OK</td><td>suíte verde</td></tr>
+  <tr><td>perfil.py validar; claude plugin validate .</td><td>OK</td><td>sem erros</td></tr>
+</table>
+<p>Revisão: feita junto com a T12 — 1 achado baixo, tratado.</p>

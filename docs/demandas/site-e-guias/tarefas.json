@@ -195,9 +195,9 @@
         "CA-20"
       ],
       "validacao": "python -m unittest discover -s tests && python -I scripts/gerar_site.py --check",
-      "estado": "andamento",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "67637d3"
     },
     {
       "id": "T12",
@@ -213,7 +213,7 @@
         "CA-19"
       ],
       "validacao": "python -m unittest discover -s tests && python -I scripts/gerar_site.py --check; CA-19 validado pelo mantenedor na VM",
-      "estado": "a_fazer",
+      "estado": "andamento",
       "wi": null,
       "commit": null
     }
