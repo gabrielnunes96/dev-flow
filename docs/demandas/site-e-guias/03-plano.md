@@ -1,6 +1,6 @@
 # Site de documentação e guias de princípios — Plano de desenvolvimento
 
-> Demanda: `site-e-guias` · Base: técnica v1 · 14/12/2026 · Situação: **rascunho**
+> Demanda: `site-e-guias` · Base: técnica v1 · 14/12/2026 · Situação: **aprovado em 14/12/2026**
 > Fonte da verdade das tarefas: `tarefas.json` (este arquivo traz a tabela gerada por `plano.py tabela` e a narrativa).
 
 ## Ordem e paralelismo
