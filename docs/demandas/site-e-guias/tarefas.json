@@ -213,9 +213,9 @@
         "CA-19"
       ],
       "validacao": "python -m unittest discover -s tests && python -I scripts/gerar_site.py --check; CA-19 validado pelo mantenedor na VM",
-      "estado": "andamento",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "4432794"
     }
   ]
 }
