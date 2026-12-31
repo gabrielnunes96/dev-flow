@@ -11,7 +11,8 @@ você explica a demanda
   → /fluxo:demanda   01-funcional.md   (regras, critérios de aceite)        ◆ você aprova
   → /fluxo:tecnica   02-tecnica.md     (analista + arquiteto + segurança)   ◆ você aprova
   → /fluxo:plano     tarefas.json      (tarefas pequenas, em ordem)         ◆ você aprova
-  → /fluxo:task todas  por tarefa: implementa → testa → revisor (+segurança) → validador → commit
+  → /fluxo:task todas  por tarefa: implementa → testa → revisor (+segurança) → validador → limpeza → commit
+  → /fluxo:limpar    temporários e logs antigos fora; pergunta sobre o que estiver em dúvida
   → /fluxo:pr        pr.md  (+ PR aberto depois do seu push)
   → pipeline         CI verde; produção com aprovação no environment
 /fluxo:entregar faz tudo isso em sequência, parando só nos ◆.
