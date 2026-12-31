@@ -9,7 +9,7 @@ Open the agent in the project folder (it can be empty) and run `/fluxo:iniciar`.
 
 ## What it detects on its own
 
-- Stacks from files: `*.csproj`, `package.json`, `pyproject.toml`, `pom.xml`, `go.mod`, `Dockerfile`, `*.tf`, Kubernetes manifests, database drivers, `*.sh` and `*.ps1` scripts, a Git repository, systemd units and cloud-init.
+- Stacks from files: `*.csproj`, `package.json`, `pyproject.toml`, `pom.xml`, `*.xcodeproj`, `AndroidManifest.xml`, `go.mod`, `Dockerfile`, `*.tf`, Kubernetes manifests, database drivers, `*.sh` and `*.ps1` scripts, a Git repository, systemd units and cloud-init.
 - Build, test, lint and vulnerability commands.
 - The CI provider, from the pipeline files.
 - The cloud and where the application runs.

@@ -14,7 +14,9 @@ argument-hint: "[caminho do projeto]"
   | `package.json` com React/Angular/Vue/Vite/Next/Svelte | front |
   | `package.json` com Express/Fastify/Nest/Koa, ou sem framework de UI | node |
   | `pyproject.toml`, `requirements.txt`, `setup.py` | python |
-  | `pom.xml`, `build.gradle(.kts)` | java |
+  | `*.xcodeproj`, `*.xcworkspace`, `Podfile` ou `Package.swift` com plataforma iOS (fora de `ios/` gerada por React Native ou Flutter) | ios |
+  | módulo Gradle com `com.android.application` ou `com.android.library`, ou `AndroidManifest.xml` (fora de `android/` gerada por React Native ou Flutter) | android |
+  | `pom.xml`, ou `build.gradle(.kts)` de módulo sem plugin Android (app Android com back-end JVM no mesmo repositório → android e java) | java |
   | `go.mod` | go |
   | `*.sql`, `*.sqlproj` com SQL Server (`sqlcmd`, `NVARCHAR`, `GO`) | sql |
   | dependência/conexão Postgres (`psycopg`, `pg`, `Npgsql`, `postgresql://`, Flyway/Liquibase/Alembic com Postgres) | postgres |

@@ -101,6 +101,16 @@ class MarketplaceTests(unittest.TestCase):
         self.assertEqual(set(props["infra"]["properties"]["nuvem"]["enum"]), perfil.NUVENS)
         self.assertEqual(set(props["infra"]["properties"]["execucao"]["items"]["enum"]), perfil.EXECUCOES)
 
+    def test_iniciar_detecta_mobile_sem_confundir_com_java(self):  # stacks-mobile CA-5
+        linhas = re.findall(r"^  \| (.+) \| ([\w-]+) \|$", _ler(os.path.join(FLUXO, "skills", "iniciar", "SKILL.md")), re.M)
+        sinais = {stack: sinal for sinal, stack in linhas}
+        self.assertEqual(perfil.STACKS - {"outra"} - set(sinais), set())
+        for trecho in (".xcodeproj", ".xcworkspace", "Podfile"):
+            self.assertIn(trecho, sinais["ios"])
+        for trecho in ("com.android.application", "com.android.library", "AndroidManifest.xml"):
+            self.assertIn(trecho, sinais["android"])
+        self.assertIn("sem plugin Android", sinais["java"])
+
     def test_limpeza_tem_lugar_certo_no_fluxo(self):  # limpeza-no-fim CA-10 e CA-17
         skill = lambda nome: _ler(os.path.join(FLUXO, "skills", nome, "SKILL.md"))  # noqa: E731
         titulos = re.findall(r"^## \d+\. (\w+)", skill("task"), re.M)

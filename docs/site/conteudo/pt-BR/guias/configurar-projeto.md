@@ -9,7 +9,7 @@ Abra o agente na pasta do projeto (pode estar vazia) e rode `/fluxo:iniciar`. El
 
 ## O que ele detecta sozinho
 
-- Stacks pelos arquivos: `*.csproj`, `package.json`, `pyproject.toml`, `pom.xml`, `go.mod`, `Dockerfile`, `*.tf`, manifestos Kubernetes, drivers de banco, scripts `*.sh` e `*.ps1`, repositório Git, units systemd e cloud-init.
+- Stacks pelos arquivos: `*.csproj`, `package.json`, `pyproject.toml`, `pom.xml`, `*.xcodeproj`, `AndroidManifest.xml`, `go.mod`, `Dockerfile`, `*.tf`, manifestos Kubernetes, drivers de banco, scripts `*.sh` e `*.ps1`, repositório Git, units systemd e cloud-init.
 - Comandos de build, teste, lint e vulnerabilidades.
 - Provedor de CI pelos arquivos de pipeline.
 - Nuvem e onde a aplicação roda.
