@@ -122,6 +122,22 @@ class LimpezaDoProjetoTests(Base):
         for a in alvos + ["pasta/sub/.env"]:
             self.assertTrue(os.path.exists(a), a)
 
+    def test_maiusculas_nao_driblam_a_protecao(self):
+        self.iniciar(protecao={"segredos": {"arquivos": ["Segredo.txt"]}})
+        for a in ("APP.PY", "segredo.TXT", ".Env"):  # em disco que ignora maiúsculas seriam os próprios protegidos
+            escrever(a)
+            self.assertEqual(self.cli("aplicar", "--aprovar", a)[0], 1, a)
+
+    def test_registro_nao_vale_para_arquivo_criado_depois(self):
+        self.iniciar()
+        self.cli("registrar", "saida/nota.txt", "--demanda", "d", "--tarefa", "T1")
+        self.cli("registrar", "saida/outra.txt", "--demanda", "d", "--tarefa", "T2")
+        self.assertEqual(self.cli("aplicar", "--demanda", "d", "--tarefa", "T1")[0], 0)
+        self.assertEqual([i["caminho"] for i in self.projeto().registro], ["saida/outra.txt"])
+        escrever("saida/nota.txt")
+        self.cli("aplicar", "--demanda", "d")
+        self.assertTrue(os.path.exists("saida/nota.txt"))
+
     def test_repositorio_aninhado_e_protegido(self):
         self.iniciar()
         escrever("outro/trabalho.py")

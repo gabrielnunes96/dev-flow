@@ -25,6 +25,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import perfil as perfil_mod  # noqa: E402
@@ -84,6 +85,11 @@ def regex_do_padrao(padrao):
 
 def _sob(rel, base):
     return rel == base or rel.startswith(base + "/")
+
+
+def _chave(rel):
+    """Forma de comparar com o que é protegido: em disco que ignora maiúsculas, App.py e app.py são o mesmo arquivo."""
+    return unicodedata.normalize("NFC", rel).casefold()
 
 
 def _dentro(caminho, base):
@@ -185,7 +191,7 @@ class Projeto:
         self.tem_git = versionados is not None
         self.versionados = set()  # arquivos versionados e as pastas que os contêm
         for v in filter(None, (versionados or "").split("\0")):
-            partes = os.path.normcase(v).replace(os.sep, "/").split("/")
+            partes = _chave(v).split("/")
             self.versionados.update("/".join(partes[:n]) for n in range(1, len(partes) + 1))
         self.fixos = self._fixos()
         self.registro = self._ler_registro()
@@ -251,7 +257,7 @@ class Projeto:
         self.registro.append(item)
         return rel
 
-    def _baixar_do_registro(self, apagados):
+    def baixar_do_registro(self, apagados):
         restantes = [i for i in self.registro if i["caminho"] not in apagados]
         if len(restantes) == len(self.registro):
             return
@@ -272,19 +278,18 @@ class Projeto:
             return "raiz do projeto"
         rel = real
         for fixo, motivo in self.fixos.items():
-            if _sob(rel, fixo) or _sob(fixo, rel):
+            if _sob(_chave(rel), _chave(fixo)) or _sob(_chave(fixo), _chave(rel)):
                 return motivo
-        topo = rel.split("/")[0]
+        topo = _chave(rel.split("/")[0])
         if topo in CONFIG_HOST and not (_sob(rel, LOCAL) and rel != LOCAL):
             return "configuração do host ou do Git"
-        chave = os.path.normcase(rel.replace("/", os.sep)).replace(os.sep, "/")
-        if chave in self.versionados:
+        if _chave(rel) in self.versionados:
             return "versionado"
         partes = rel.split("/")
         if not _sob(rel, TMP):
             if any(os.path.lexists(self.abs("/".join(partes[:n] + [".git"]))) for n in range(1, len(partes) + 1)):
                 return "dentro de outro repositório"
-            if re.fullmatch(r"\.env(\..+)?", partes[-1]):
+            if re.fullmatch(r"\.env(\..+)?", partes[-1], re.I):
                 return "segredo"
         if any(p.match(rel) for p in self.manter):
             return "limpeza.manter do perfil"
@@ -386,7 +391,7 @@ class Projeto:
             return self.protecao(os.path.relpath(arq, self.raiz).replace(os.sep, "/"))
         liberado, problemas = apagar(self.abs(rel), manter)
         if not os.path.lexists(self.abs(rel)):
-            self._baixar_do_registro({rel})
+            self.baixar_do_registro({rel})
         return liberado, problemas
 
 
@@ -619,6 +624,10 @@ def aplicar(projeto, demanda=None, tarefa=None, aprovados=(), externos=()):
         problemas += falhas
         if not os.path.lexists(projeto.abs(rel)):
             apagados.append(rel)
+    # Registro de arquivo que já não existe não pode valer para outro que alguém crie depois com o mesmo nome.
+    projeto.baixar_do_registro({i["caminho"] for i in projeto.registro
+                                if demanda and i["demanda"] == demanda and tarefa in (None, i.get("tarefa"))
+                                and not os.path.lexists(projeto.abs(i["caminho"]))})
     return liberado, apagados, problemas
 
 
