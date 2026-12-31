@@ -25,7 +25,7 @@ Cada tarefa do plano termina em **um commit**: pequeno, atômico (compila e pass
 
 ## Onde o fluxo garante
 
-- O passo 6 do [ciclo da tarefa](https://github.com/gabrielnunes96/dev-flow/blob/main/plugins/fluxo/skills/task/SKILL.md): `git add` só dos arquivos da tarefa, parar e pedir permissão; uma permissão não vale para a próxima.
+- O passo 7 do [ciclo da tarefa](https://github.com/gabrielnunes96/dev-flow/blob/main/plugins/fluxo/skills/task/SKILL.md): `git add` só dos arquivos da tarefa, parar e pedir permissão; uma permissão não vale para a próxima.
 - O [plano](https://github.com/gabrielnunes96/dev-flow/blob/main/plugins/fluxo/skills/plano/SKILL.md) corta as tarefas pela regra "uma tarefa = um commit = uma entrega verificável".
 - O [guard](https://github.com/gabrielnunes96/dev-flow/blob/main/plugins/fluxo/hooks/guard.py) bloqueia todo push quando o perfil deixa o push com o humano (o padrão) e, quando o libera, ainda barra o push forçado e o que atinge a branch base.
 - A [skill de Git](https://github.com/gabrielnunes96/dev-flow/blob/main/plugins/stack-git/skills/git/SKILL.md) traz o método: commits atômicos, conflito resolvido com teste, histórico publicado intocável.

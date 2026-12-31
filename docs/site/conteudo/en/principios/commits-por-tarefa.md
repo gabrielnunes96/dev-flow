@@ -25,7 +25,7 @@ Each plan task ends in **one commit**: small, atomic (it builds and passes the t
 
 ## Where the flow enforces it
 
-- Step 6 of the [task cycle](https://github.com/gabrielnunes96/dev-flow/blob/main/plugins/fluxo/skills/task/SKILL.md): `git add` only the task's files, stop and ask for permission; one permission does not carry over to the next task.
+- Step 7 of the [task cycle](https://github.com/gabrielnunes96/dev-flow/blob/main/plugins/fluxo/skills/task/SKILL.md): `git add` only the task's files, stop and ask for permission; one permission does not carry over to the next task.
 - The [plan](https://github.com/gabrielnunes96/dev-flow/blob/main/plugins/fluxo/skills/plano/SKILL.md) cuts tasks by the rule "one task = one commit = one verifiable delivery".
 - The [guard](https://github.com/gabrielnunes96/dev-flow/blob/main/plugins/fluxo/hooks/guard.py) blocks every push when the profile leaves pushing to the human (the default) and, when it allows pushes, still blocks force pushes and pushes that hit the base branch.
 - The [Git skill](https://github.com/gabrielnunes96/dev-flow/blob/main/plugins/stack-git/skills/git/SKILL.md) holds the method: atomic commits, conflicts resolved with tests, published history left untouched.

@@ -9,6 +9,7 @@ argument-hint: "[slug da demanda]"
 ## 1. Conferir
 - `plano.py resumo`: tarefas não feitas → listar e perguntar se o PR sai assim (parcial) ou espera.
 - `git status --short` limpo; `git log --oneline {git.branch_base}..HEAD` — cada tarefa feita tem commit com o id; commit sem tarefa ou tarefa sem commit → apontar.
+- `python -I ../../scripts/limpeza.py restos --base {git.branch_base}`: log, temporário, mock sem uso ou resto de depuração que entrou na branch → apontar e corrigir antes da descrição.
 - Suíte de testes verde (rodar `comandos.teste` se a última execução não estiver nesta conversa) e, se houver, `comandos.vulnerabilidades` sem achados.
 
 ## 2. Descrição

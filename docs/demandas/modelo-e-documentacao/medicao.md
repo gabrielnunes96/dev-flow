@@ -41,6 +41,7 @@ A suíte tem 1 ou 2 casos por especialista: passar neles é condição necessár
 | `arquiteto` | `inherit` | Decisão estrutural cara de desfazer; 1 caso não basta para descer. |
 | `seguranca` | `inherit` | Achado perdido custa caro; 1 caso não basta para descer. |
 | `validador` | `inherit` | Sem caso de comportamento (depende de ambiente). |
+| `limpador` (criado em 31/12/2026) | `inherit` | Sem caso de comportamento; errar a recomendação pode custar um arquivo que não volta. |
 | `designer`, `analista-de-logs` | `inherit` | Sem caso de comportamento. |
 
 Rever quando a suíte ganhar casos (cada caso novo por especialista é chance de descer mais um nível com segurança).
