@@ -225,5 +225,45 @@ class LimpezaDoProjetoTests(Base):
             self.assertTrue(rx.match(casa) and not rx.match(nao), padrao)
 
 
+class RestosTests(Base):
+    def test_sobra_commitada_na_branch(self):  # CA-8
+        self.iniciar()
+        git("checkout", "-qb", "d")
+        escrever("execucao.log")
+        escrever("tests/mock_solto.json")
+        escrever("tests/mock_usado.json")
+        escrever("tests/test_a.py", "abrir('mock_usado.json')\n")
+        git("add", "-A")
+        git("commit", "-qm", "x")
+        codigo, saida, _ = self.cli("restos", "--base", "main")
+        self.assertEqual(codigo, 1)
+        self.assertIn("execucao.log sobra", saida)
+        self.assertIn("mock_solto.json mock que nenhum", saida)
+        self.assertNotIn("mock_usado", saida)
+        self.assertEqual(self.cli("restos", "--base", "nao-existe")[0], 2)
+        self.assertEqual(self.cli("restos", "--base=--output=x")[0], 2)
+
+    def test_only_no_diff_com_linha(self):  # CA-9
+        self.iniciar()
+        escrever("a.test.ts", "it('antigo', () => {});\nit.only('ja existia', f);\n")
+        git("add", "-A")
+        git("commit", "-qm", "x")
+        escrever("a.test.ts", "it('antigo', () => {});\nit.only('ja existia', f);\n\n  it.only('novo', f);\n")
+        escrever("com espaço.js", "\nconsole.log(1)\n")
+        escrever("util.py", "breakpoint()\nprint('resultado')\n")
+        codigo, saida, _ = self.cli("restos")
+        self.assertEqual(codigo, 1)
+        self.assertEqual(sorted(saida.split("\n")[:-1]), ["a.test.ts:4 teste marcado para rodar sozinho",
+                                                          "com espaço.js:2 console.log/debug", "util.py:1 ponto de parada"])
+
+    def test_diff_limpo(self):
+        self.iniciar()
+        self.assertEqual(self.cli("restos")[0], 0)
+
+    def test_linha_que_parece_cabecalho_de_diff(self):
+        diff = "+++ b/a.js\n@@ -1 +1,2 @@\n--- x\n+++ b/falso.js\n+console.log(1)\n"
+        self.assertEqual(list(limpeza.linhas_novas(diff)), [("a.js", 1, "++ b/falso.js"), ("a.js", 2, "console.log(1)")])
+
+
 if __name__ == "__main__":
     unittest.main()

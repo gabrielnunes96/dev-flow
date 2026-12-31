@@ -3,6 +3,7 @@
 Uso: python -I limpeza.py listar    [--demanda S [--tarefa T]] [--json]            não altera nada
      python -I limpeza.py registrar CAMINHO --demanda S [--tarefa T]   anota um temporário ANTES de criá-lo
      python -I limpeza.py aplicar   [--demanda S [--tarefa T]] [--aprovar CAMINHO ...]
+     python -I limpeza.py restos    [--base BRANCH]                    restos de depuração e sobras no diff
 
 Classes: descartavel (aplicar apaga), duvida (só com --aprovar), protegido (nunca).
 - Descartável: o que está em .claude/local/tmp/<demanda>/<tarefa>/, o que foi registrado e o que casa com
@@ -10,10 +11,11 @@ Classes: descartavel (aplicar apaga), duvida (só com --aprovar), protegido (nun
 - --tarefa limita ao que aquela tarefa criou.
 - A exclusão é definitiva. Tudo é classificado de novo na hora de apagar; link simbólico sai como link.
 
-Saída: 0 ok; 1 item recusado ou falha ao apagar; 2 uso inválido ou sem perfil.
+Saída: 0 ok; 1 item recusado, falha ao apagar ou resto encontrado; 2 uso inválido ou sem perfil.
 """
 import argparse
 import datetime as dt
+import fnmatch
 import json
 import os
 import re
@@ -31,7 +33,21 @@ TMP = LOCAL + "/tmp"
 REGISTRO = LOCAL + "/limpeza.jsonl"
 DIA = 86400
 CONFIG_HOST = (".git", ".claude", ".cursor", ".agents")
-DESTAQUE = ("*.bak", "*.orig", "*.patch", "*.diff", "*env*", "*.pem", "*.key")
+SOBRAS = ("*.log", "*.tmp", "*.bak", "*.orig", "*.rej", "*.swp", "*.pyc", ".DS_Store")
+PASTAS_SOBRA = {"test-results", "playwright-report", "coverage", "htmlcov", ".nyc_output", "__pycache__"}
+JS = (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".vue", ".svelte")
+RESTOS = [
+    (JS, r"\bconsole\.(?:log|debug)\(", "console.log/debug"),
+    (JS, r"^\s*debugger\s*;?\s*$", "debugger"),
+    (JS, r"\b(?:describe|it|test|context|suite)\.only\(|^\s*f(?:describe|it)\(", "teste marcado para rodar sozinho"),
+    ((".py",), r"\bbreakpoint\(\)|\bi?pdb\.set_trace\(", "ponto de parada"),
+    ((".py",), r"^\s*print\(\s*f?[\"'](?i:debug|teste|aqui|xxx)", "print de depuração"),
+    ((".cs",), r"\bDebugger\.(?:Break|Launch)\(", "ponto de parada"),
+    ((".java", ".kt"), r"\bSystem\.out\.print", "System.out.print"),
+    ((".rs",), r"\bdbg!\(", "dbg!"),
+    ((".rb",), r"\bbinding\.(?:pry|irb)\b", "ponto de parada"),
+    ((".php",), r"\b(?:var_dump|dd)\(", "var_dump/dd"),
+]
 
 
 class Erro(Exception):
@@ -370,6 +386,60 @@ class Projeto:
         return liberado, problemas
 
 
+# ---------- diff: restos de depuração e sobras ----------
+
+def linhas_novas(diff):
+    """(arquivo, número, texto) de cada linha adicionada num diff com -U0."""
+    arquivo, numero, faltam_menos, faltam_mais = None, 0, 0, 0
+    for linha in diff.split("\n"):
+        if faltam_menos > 0 and linha.startswith("-"):
+            faltam_menos -= 1
+        elif faltam_mais > 0 and linha.startswith("+"):
+            yield arquivo, numero, linha[1:].rstrip("\r")
+            numero, faltam_mais = numero + 1, faltam_mais - 1
+        elif linha.startswith("+++ "):
+            arquivo = linha[4:].rstrip("\t").removeprefix("b/")
+        else:
+            m = re.match(r"@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", linha)
+            if m:
+                faltam_menos, numero, faltam_mais = int(m.group(1) or 1), int(m.group(2)), int(m.group(3) or 1)
+
+
+def restos(raiz, base=None):
+    """Lista de textos 'arquivo:linha motivo'. Sem base: o que ainda não foi commitado; com base: a branch."""
+    if base and (base.startswith("-") or _git(raiz, "rev-parse", "--verify", "--quiet", base + "^{commit}") is None):
+        raise Erro(f"base '{base}' não encontrada.")
+    alvo = f"{base}...HEAD" if base else "HEAD"
+    opcoes = ("--no-ext-diff", "--no-color", "--relative")
+    diff = _git(raiz, "diff", "-U0", *opcoes, "--src-prefix=a/", "--dst-prefix=b/", alvo)
+    if diff is None:
+        raise Erro("não foi possível ler o diff (repositório sem commit ou sem Git).")
+    linhas = list(linhas_novas(diff))
+    novos = [n for n in _git(raiz, "diff", "--name-only", "--diff-filter=A", "-z", *opcoes, alvo).split("\0") if n]
+    if not base:
+        soltos = [n for n in _git(raiz, "ls-files", "-o", "--exclude-standard", "-z").split("\0") if n and not n.endswith("/")]
+        novos += soltos
+        for nome in soltos:
+            if nome.endswith(tuple(e for exts, _, _ in RESTOS for e in exts)):
+                try:
+                    with open(os.path.join(raiz, nome), encoding="utf-8", errors="replace") as f:
+                        linhas += [(nome, n, t.rstrip("\n")) for n, t in enumerate(f, 1)]
+                except OSError:
+                    pass
+    achados = [f"{arq}:{n} {motivo}" for arq, n, texto in linhas for exts, rx, motivo in RESTOS
+               if arq.endswith(exts) and re.search(rx, texto)]
+    for nome in novos:
+        partes = nome.split("/")
+        if any(fnmatch.fnmatch(partes[-1], s) for s in SOBRAS) or PASTAS_SOBRA & set(partes[:-1]):
+            achados.append(f"{nome} sobra de teste ou de build")
+        elif re.search(r"mock|fixture|fake|stub", partes[-1], re.I):
+            radical = partes[-1].split(".")[0]
+            usos = (_git(raiz, "grep", "--untracked", "-l", "-z", "-F", "-e", radical) or "").split("\0")
+            if not [u for u in usos if u and u != nome]:
+                achados.append(f"{nome} mock que nenhum outro arquivo cita")
+    return achados
+
+
 # ---------- saída ----------
 
 def imprimir(itens):
@@ -420,8 +490,9 @@ def main(argv=None):
             p.add_argument("caminho")
     sub.choices["listar"].add_argument("--json", action="store_true")
     sub.choices["aplicar"].add_argument("--aprovar", action="append", default=[], metavar="CAMINHO")
+    sub.add_parser("restos").add_argument("--base")
     a = ap.parse_args(argv)
-    if a.tarefa and not a.demanda:
+    if a.acao != "restos" and a.tarefa and not a.demanda:
         ap.error("--tarefa exige --demanda")
     try:
         raiz, perfil = perfil_mod.carregar()
@@ -430,6 +501,10 @@ def main(argv=None):
         invalidos = [m for n, m in perfil_mod.validar(perfil) if n == "erro"]
         if invalidos:
             raise Erro("perfil inválido: " + " ".join(invalidos))
+        if a.acao == "restos":
+            achados = restos(raiz, a.base)
+            print("\n".join(achados) or "nenhum resto encontrado")
+            return 1 if achados else 0
         projeto = Projeto(raiz, perfil)
         if a.acao == "registrar":
             print("registrado:", projeto.registrar(a.caminho, a.demanda, a.tarefa))
