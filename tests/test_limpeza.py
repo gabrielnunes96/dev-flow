@@ -225,6 +225,104 @@ class LimpezaDoProjetoTests(Base):
             self.assertTrue(rx.match(casa) and not rx.match(nao), padrao)
 
 
+@unittest.skipIf(os.name == "nt", "formato conhecido só em Linux e macOS")
+class SessoesDeIaTests(Base):
+    def setUp(self):
+        self.iniciar()
+        ctx = ProjetoTemporario()
+        self.tmp = os.path.realpath(ctx.__enter__())
+        self.addCleanup(ctx.__exit__)
+        os.chdir(self.raiz)
+        self.claude = os.path.join(self.tmp, f"claude-{os.getuid()}")
+
+    def sessao(self, nome="s/123456789012", dias=3, arquivo="a.txt"):
+        pasta = os.path.join(self.claude, *nome.split("/"))
+        os.makedirs(pasta, exist_ok=True)
+        if arquivo:
+            escrever(os.path.join(pasta, "scratchpad", arquivo), dias=dias)
+            envelhecer(os.path.join(pasta, "scratchpad"), dias)
+        envelhecer(pasta, dias)
+        return pasta
+
+    def itens(self, atual=None, em_uso=()):
+        return limpeza.itens_ia(atual, [self.tmp], em_uso=em_uso)
+
+    def aplicar(self, *aprovados, **kw):
+        return limpeza.aplicar(self.projeto(), aprovados=aprovados, externos=self.itens(**kw))
+
+    def test_recente_em_uso_ou_atual_e_recusada(self):  # CA-12
+        recente, antiga = self.sessao("s/111111111111", dias=0.9), self.sessao()
+        dentro = os.path.join(antiga, "scratchpad")
+        for pasta, kw in ((recente, {}), (antiga, {"atual": dentro}), (antiga, {"em_uso": {dentro + "/a.txt"}})):
+            _, apagados, problemas = self.aplicar(pasta, **kw)
+            self.assertEqual((apagados, len(problemas)), ([], 1), kw)
+            self.assertTrue(os.path.exists(pasta))
+
+    def test_arquivo_novo_no_fundo_conta_como_recente(self):
+        pasta = self.sessao()
+        escrever(os.path.join(pasta, "scratchpad", "novo.txt"))
+        envelhecer(os.path.join(pasta, "scratchpad"), 3)
+        self.assertEqual([i["classe"] for i in self.itens()], ["protegido"])
+
+    def test_so_a_aprovada_sai(self):  # CA-13
+        a, b = self.sessao("s/111111111111"), self.sessao("-dados-repos-x/" + "0a1b2c3d-0000-1111-2222-333344445555")
+        self.assertEqual([i["classe"] for i in self.itens()], ["duvida", "duvida"])
+        self.assertEqual(self.aplicar()[1], [])
+        self.assertEqual(self.aplicar(b)[1], [b])
+        self.assertTrue(os.path.exists(a))
+
+    def test_historico_memoria_e_formato_desconhecido_sao_recusados(self):  # CA-14
+        casa = os.path.join(self.tmp, "casa", ".claude", "projects", "x", "memory")
+        escrever(os.path.join(casa, "MEMORY.md"), dias=90)
+        self.sessao()
+        outro = self.sessao("bash-edit-diff/123456789012")
+        for alvo in (casa, os.path.join(self.tmp, "casa", ".claude"), outro, self.claude, os.path.join(self.claude, "s")):
+            _, apagados, problemas = self.aplicar(alvo)
+            self.assertEqual((apagados, len(problemas)), ([], 1), alvo)
+            self.assertTrue(os.path.exists(alvo))
+
+    def test_sem_pasta_conhecida(self):  # CA-15
+        self.assertEqual(self.itens(), [])
+
+    def test_link_no_lugar_da_sessao_e_ignorado(self):
+        alvo = os.path.join(self.tmp, "valioso")
+        escrever(os.path.join(alvo, "x"), dias=9)
+        os.makedirs(os.path.join(self.claude, "s"))
+        os.symlink(alvo, os.path.join(self.claude, "s", "123456789012"))
+        self.assertEqual(self.itens(), [])
+
+    def test_destaca_copia_de_trabalho(self):
+        self.sessao(arquivo="env.bak")
+        self.assertTrue(any("confira antes" in d and "env.bak" in d for d in self.itens()[0]["detalhes"]))
+
+    @unittest.skipUnless(os.path.isdir("/proc/self/fd"), "só Linux")
+    def test_processo_com_arquivo_aberto_aparece_em_uso(self):
+        pasta = self.sessao()
+        with open(os.path.join(pasta, "scratchpad", "a.txt"), encoding="utf-8"):
+            self.assertEqual(self.itens(em_uso=None)[0]["motivo"], "em uso por um processo")
+
+
+class WorktreeTests(Base):
+    def test_worktree_so_sai_sem_perda(self):  # CA-16
+        self.iniciar()
+        for nome in ("limpo", "sujo", "exclusivo"):
+            git("worktree", "add", "-q", "-b", nome, f".claude/worktrees/{nome}")
+        escrever(".claude/worktrees/sujo/novo.txt")
+        escrever(".claude/worktrees/exclusivo/novo.txt")
+        git("add", "-A", cwd=".claude/worktrees/exclusivo")
+        git("commit", "-qm", "x", cwd=".claude/worktrees/exclusivo")
+        itens = limpeza.itens_worktree(self.raiz, em_uso=())
+        self.assertEqual({os.path.basename(i["caminho"]): i["motivo"] for i in itens},
+                         {"limpo": "worktree de agente (a branch fica)", "sujo": "tem alteração pendente",
+                          "exclusivo": "tem commit que só existe nele"})
+        _, apagados, problemas = limpeza.aplicar(self.projeto(), aprovados=[i["caminho"] for i in itens], externos=itens)
+        self.assertEqual(([os.path.basename(a) for a in apagados], len(problemas)), (["limpo"], 2))
+        self.assertTrue(os.path.exists(".claude/worktrees/sujo/novo.txt"))
+        git("rev-parse", "limpo")
+        # sem --ia, worktree é configuração do host: recusado
+        self.assertEqual(self.cli("aplicar", "--aprovar", ".claude/worktrees/sujo")[0], 1)
+
+
 class RestosTests(Base):
     def test_sobra_commitada_na_branch(self):  # CA-8
         self.iniciar()

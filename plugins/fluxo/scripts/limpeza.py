@@ -1,14 +1,15 @@
 """Limpeza do fim do fluxo: apaga o que o próprio fluxo gerou e lista o resto para o usuário decidir.
 
-Uso: python -I limpeza.py listar    [--demanda S [--tarefa T]] [--json]            não altera nada
+Uso: python -I limpeza.py listar    [--demanda S [--tarefa T]] [--ia] [--sessao-atual DIR] [--json]   não altera nada
      python -I limpeza.py registrar CAMINHO --demanda S [--tarefa T]   anota um temporário ANTES de criá-lo
-     python -I limpeza.py aplicar   [--demanda S [--tarefa T]] [--aprovar CAMINHO ...]
+     python -I limpeza.py aplicar   [--demanda S [--tarefa T]] [--ia] [--sessao-atual DIR] [--aprovar CAMINHO ...]
      python -I limpeza.py restos    [--base BRANCH]                    restos de depuração e sobras no diff
 
 Classes: descartavel (aplicar apaga), duvida (só com --aprovar), protegido (nunca).
 - Descartável: o que está em .claude/local/tmp/<demanda>/<tarefa>/, o que foi registrado e o que casa com
   limpeza.descartaveis do perfil. Temporário de outra demanda só depois de limpeza.dias_log dias (padrão 7).
-- --tarefa limita ao que aquela tarefa criou.
+- --tarefa limita ao que aquela tarefa criou. --ia inclui pastas de sessão de ferramentas de IA e worktrees de
+  agentes, sempre como dúvida; --sessao-atual é a pasta temporária desta sessão, que nunca é oferecida.
 - A exclusão é definitiva. Tudo é classificado de novo na hora de apagar; link simbólico sai como link.
 
 Saída: 0 ok; 1 item recusado, falha ao apagar ou resto encontrado; 2 uso inválido ou sem perfil.
@@ -33,6 +34,7 @@ TMP = LOCAL + "/tmp"
 REGISTRO = LOCAL + "/limpeza.jsonl"
 DIA = 86400
 CONFIG_HOST = (".git", ".claude", ".cursor", ".agents")
+DESTAQUE = ("*.bak", "*.orig", "*.patch", "*.diff", "*env*", "*.pem", "*.key")
 SOBRAS = ("*.log", "*.tmp", "*.bak", "*.orig", "*.rej", "*.swp", "*.pyc", ".DS_Store")
 PASTAS_SOBRA = {"test-results", "playwright-report", "coverage", "htmlcov", ".nyc_output", "__pycache__"}
 JS = (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".vue", ".svelte")
@@ -48,6 +50,8 @@ RESTOS = [
     ((".rb",), r"\bbinding\.(?:pry|irb)\b", "ponto de parada"),
     ((".php",), r"\b(?:var_dump|dd)\(", "var_dump/dd"),
 ]
+
+UUID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
 
 class Erro(Exception):
@@ -386,6 +390,126 @@ class Projeto:
         return liberado, problemas
 
 
+# ---------- pastas de sessão de IA e worktrees de agentes ----------
+
+def sessoes_ia(bases=None):
+    """Pastas de sessão de formatos conhecidos. Hoje: Claude Code em Linux e macOS, <temporário>/claude-<uid>/.
+
+    O formato é interno da ferramenta: o que não for reconhecido fica de fora, sem adivinhar.
+    """
+    if not hasattr(os, "getuid"):
+        return []
+    uid = os.getuid()
+
+    def minha_pasta(p):
+        try:
+            info = os.lstat(p)
+        except OSError:
+            return False
+        return stat.S_ISDIR(info.st_mode) and info.st_uid == uid
+
+    def filhas(p):
+        try:
+            return [os.path.join(p, n) for n in sorted(os.listdir(p))]
+        except OSError:
+            return []
+
+    achadas = set()
+    for base in bases or (tempfile.gettempdir(), "/tmp"):
+        raiz = os.path.join(os.path.realpath(base), f"claude-{uid}")
+        for grupo in filhas(raiz) if minha_pasta(raiz) else []:
+            nome = os.path.basename(grupo)
+            formato = re.compile(r"\d{6,}") if nome == "s" else UUID if nome.startswith("-") else None
+            if formato and minha_pasta(grupo):
+                achadas.update(p for p in filhas(grupo) if formato.fullmatch(os.path.basename(p)) and minha_pasta(p))
+    return sorted(achadas)
+
+
+def caminhos_em_uso():
+    """Diretórios atuais, executáveis e arquivos abertos dos processos visíveis (só Linux; vazio nos outros)."""
+    usados = set()
+    for pid in filter(str.isdigit, os.listdir("/proc") if os.path.isdir("/proc") else []):
+        links = [f"/proc/{pid}/cwd", f"/proc/{pid}/exe"]
+        try:
+            links += [f"/proc/{pid}/fd/{n}" for n in os.listdir(f"/proc/{pid}/fd")]
+        except OSError:
+            pass
+        for link in links:
+            try:
+                usados.add(os.readlink(link))
+            except OSError:
+                pass
+    return usados
+
+
+def _destaques(caminho, arquivos):
+    detalhes = [f"maior: {os.path.relpath(a, caminho)} ({tamanho(n)})" for n, a in sorted(arquivos, reverse=True)[:3]]
+    suspeitos = sorted({os.path.relpath(a, caminho) for _, a in arquivos
+                        if any(fnmatch.fnmatch(os.path.basename(a).lower(), p) for p in DESTAQUE)},
+                       key=lambda a: (a.count(os.sep), a))
+    if suspeitos:
+        resto = f" e mais {len(suspeitos) - 5}" if len(suspeitos) > 5 else ""
+        detalhes.append("confira antes, parece cópia de trabalho ou segredo: " + ", ".join(suspeitos[:5]) + resto)
+    return detalhes
+
+
+def itens_ia(sessao_atual=None, bases=None, agora=None, em_uso=None):
+    agora = agora or time.time()
+    em_uso = caminhos_em_uso() if em_uso is None else em_uso
+    atual = os.path.realpath(sessao_atual) if sessao_atual else None
+    id_atual = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    saida = []
+    for pasta in sessoes_ia(bases):
+        total, novo, arquivos = medir(pasta)
+        if (atual and (_dentro(atual, pasta) or _dentro(pasta, atual))) or os.path.basename(pasta) == id_atual:
+            classe, motivo = "protegido", "sessão atual"
+        elif any(_dentro(u, pasta) for u in em_uso):
+            classe, motivo = "protegido", "em uso por um processo"
+        elif agora - novo < DIA:
+            classe, motivo = "protegido", "alterada há menos de 24 horas"
+        else:
+            classe, motivo = "duvida", "sessão de IA" + ("" if arquivos else ", vazia")
+        saida.append({"caminho": pasta, "bytes": total, "dias": max(0, int((agora - novo) // DIA)), "classe": classe,
+                      "motivo": motivo, "detalhes": _destaques(pasta, arquivos) if classe == "duvida" else []})
+    return saida
+
+
+def itens_worktree(raiz, em_uso=None):
+    """Worktrees em .claude/worktrees/: dúvida se nada se perde ao remover; protegido, com o motivo, se não."""
+    raiz = os.path.realpath(raiz)
+    base = os.path.join(raiz, ".claude", "worktrees")
+    em_uso = caminhos_em_uso() if em_uso is None else em_uso
+    saida = []
+    for bloco in (_git(raiz, "worktree", "list", "--porcelain") or "").split("\n\n"):
+        campos = dict((l.split(" ", 1) + [""])[:2] for l in bloco.splitlines() if l)
+        caminho = os.path.realpath(campos.get("worktree") or raiz)
+        if not _dentro(caminho, base) or caminho == base or not os.path.isdir(caminho):
+            continue
+        total, novo, _ = medir(caminho)
+        mudancas = _git(caminho, "status", "--porcelain", "--ignored", "-z")
+        linhas = [l for l in (mudancas or "").split("\0") if l]
+        ignorados = [l[3:] for l in linhas if l.startswith("!! ")]
+        propria = campos.get("branch")
+        outras = [r for r in (_git(raiz, "for-each-ref", "--contains", campos.get("HEAD", ""), "--format=%(refname)",
+                                   "refs/heads", "refs/remotes") or "").split() if r != propria]
+        motivo = None
+        if "locked" in campos:
+            motivo = "travado no Git"
+        elif mudancas is None:
+            motivo = "não foi possível ler o estado"
+        elif len(linhas) > len(ignorados):
+            motivo = "tem alteração pendente"
+        elif not outras:
+            motivo = "tem commit que só existe nele"
+        elif any(_dentro(u, caminho) for u in em_uso):
+            motivo = "em uso por um processo"
+        detalhes = ["ignorados que saem junto: " + ", ".join(ignorados[:5])] if ignorados and not motivo else []
+        saida.append({"caminho": caminho, "bytes": total, "dias": max(0, int((time.time() - novo) // DIA)),
+                      "classe": "protegido" if motivo else "duvida", "motivo": motivo or "worktree de agente (a branch fica)",
+                      "detalhes": detalhes, "worktree": True})
+    return saida
+
+
 # ---------- diff: restos de depuração e sobras ----------
 
 def linhas_novas(diff):
@@ -450,19 +574,38 @@ def imprimir(itens):
         if not grupo:
             continue
         print(f"{rotulo}: {len(grupo)}, {tamanho(sum(i['bytes'] for i in grupo))}")
-        for i in grupo:
+        mostrar = grupo[:5] if classe == "protegido" else grupo  # mantido não pede decisão: bastam os maiores
+        for i in mostrar:
             print(f"  {i['caminho']}  {tamanho(i['bytes'])}, {i['dias']} dia(s), {i['motivo']}")
             for detalhe in i.get("detalhes", []):
                 print(f"      {detalhe}")
+        if len(mostrar) < len(grupo):
+            print(f"  e mais {len(grupo) - len(mostrar)}")
     if not itens:
         print("nada a limpar")
 
 
-def aplicar(projeto, demanda=None, tarefa=None, aprovados=()):
-    """→ (bytes liberados, [apagados], [problemas])."""
+def aplicar(projeto, demanda=None, tarefa=None, aprovados=(), externos=()):
+    """externos: itens de itens_ia()/itens_worktree(). → (bytes liberados, [apagados], [problemas])."""
     liberado, apagados, problemas = 0, [], []
+    externos = {os.path.normcase(i["caminho"]): i for i in externos}
     alvos = [i["caminho"] for i in projeto.itens(demanda, tarefa) if i["classe"] == "descartavel"]
     for caminho in aprovados:
+        externo = externos.get(os.path.normcase(_real(os.path.join(projeto.raiz, caminho))))
+        if externo:
+            if externo["classe"] != "duvida":
+                problemas.append(f"{externo['caminho']}: recusado ({externo['motivo']})")
+                continue
+            if externo.get("worktree"):
+                saiu = _git(projeto.raiz, "worktree", "remove", externo["caminho"]) is not None
+                n, falhas = (externo["bytes"], []) if saiu else (0, [f"{externo['caminho']}: o Git recusou a remoção"])
+            else:
+                n, falhas = apagar(externo["caminho"])
+            liberado += n
+            problemas += falhas
+            if not os.path.lexists(externo["caminho"]):
+                apagados.append(externo["caminho"])
+            continue
         rel, motivo = projeto.recusar_aprovado(caminho)
         if motivo:
             problemas.append(f"{rel}: recusado ({motivo})")
@@ -488,6 +631,9 @@ def main(argv=None):
         p.add_argument("--tarefa")
         if nome == "registrar":
             p.add_argument("caminho")
+        else:
+            p.add_argument("--ia", action="store_true")
+            p.add_argument("--sessao-atual", metavar="DIR")
     sub.choices["listar"].add_argument("--json", action="store_true")
     sub.choices["aplicar"].add_argument("--aprovar", action="append", default=[], metavar="CAMINHO")
     sub.add_parser("restos").add_argument("--base")
@@ -509,14 +655,15 @@ def main(argv=None):
         if a.acao == "registrar":
             print("registrado:", projeto.registrar(a.caminho, a.demanda, a.tarefa))
             return 0
+        externos = itens_ia(a.sessao_atual) + itens_worktree(projeto.raiz) if a.ia else []
         if a.acao == "listar":
-            itens = projeto.itens(a.demanda, a.tarefa)
+            itens = projeto.itens(a.demanda, a.tarefa) + externos
             if a.json:
                 print(json.dumps(itens, ensure_ascii=False, indent=2))
             else:
                 imprimir(itens)
             return 0
-        liberado, apagados, problemas = aplicar(projeto, a.demanda, a.tarefa, a.aprovar)
+        liberado, apagados, problemas = aplicar(projeto, a.demanda, a.tarefa, a.aprovar, externos)
     except (Erro, ValueError) as e:
         print(f"erro: {e}", file=sys.stderr)
         return 2

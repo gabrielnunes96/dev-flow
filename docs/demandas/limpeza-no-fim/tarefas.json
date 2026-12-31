@@ -55,9 +55,9 @@
         "CA-9"
       ],
       "validacao": "claude plugin validate . && python -m unittest discover -s tests",
-      "estado": "a_fazer",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "f5ddf59"
     },
     {
       "id": "T4",
