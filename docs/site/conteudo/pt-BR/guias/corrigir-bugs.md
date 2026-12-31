@@ -13,7 +13,7 @@ Rode `/fluxo:depurar` com a mensagem de erro ou a descrição do problema. A reg
 2. **Investigar por hipóteses.** O `depurador` lista de 2 a 4 hipóteses, testa primeiro a mais barata de derrubar e usa `git bisect` quando há uma versão boa.
 3. **Provar.** Um teste de regressão que falha pelo motivo certo.
 4. **Corrigir.** A menor mudança na causa, não no sintoma: nada de `try` que engole o erro, `if` para o caso relatado ou `sleep` para esconder uma corrida.
-5. **Fechar.** Revisor, validação no ambiente e commit com a sua permissão. O `bug.md` guarda causa, correção e prova.
+5. **Fechar.** Revisor, validação no ambiente, limpeza dos temporários e commit com a sua permissão. O `bug.md` guarda causa, correção e prova.
 
 Se a causa é óbvia e local, como um import faltando, o passo 2 é pulado. O teste, não.
 

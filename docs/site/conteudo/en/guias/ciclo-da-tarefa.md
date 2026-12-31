@@ -1,6 +1,6 @@
 ---
 titulo: The path of a task
-descricao: The steps every task goes through — implement, test, review, validate and commit with permission — and when the cycle stops.
+descricao: The steps every task goes through — implement, test, review, validate, clean up and commit with permission — and when the cycle stops.
 secao: Guides
 ordem: 3
 tipo: guia
@@ -16,8 +16,9 @@ tipo: guia
 5. **Test.** Each criterion with at least one test that would fail without the change. For a rule with many combinations, `testador` designs the matrix.
 6. **Review.** `revisor` always; `seguranca` in parallel when the change touches authentication, personal data, payment, upload, secrets or infrastructure. A critical or high finding blocks the commit until it is fixed or you accept the risk in writing.
 7. **Validate in the environment.** `validador` follows `validacao.tipo`: HTTP batch, SQL script applied and reverted, command or screen in the browser.
-8. **Commit with permission.** Only the task's files are staged, and the cycle stops. The commit comes after you say “pode commitar” (you may commit). The push is yours.
-9. **Record and go on.** `tarefas.json` marked as done with the hash, card saved (and published to Boards) and next task.
+8. **Clean up.** The task's temporary files are deleted, and debugging leftovers in the code (`console.log`, `.only`) go away before the commit. If something failed, the logs stay: they are evidence.
+9. **Commit with permission.** Only the task's files are staged, and the cycle stops. The commit comes after you say “pode commitar” (you may commit). The push is yours.
+10. **Record and go on.** `tarefas.json` marked as done with the hash, card saved (and published to Boards) and next task.
 
 ## When the cycle stops and asks
 

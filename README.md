@@ -95,7 +95,7 @@ python -I scripts/sincronizar_hosts.py --check
 ### Núcleo e processo
 | Plugin | O que traz |
 | --- | --- |
-| **fluxo** | Skills `iniciar`, `demanda`, `tecnica`, `plano`, `task`, `entregar`, `pr`, `status`, `daily`, `aprender`, `depurar`, `arquitetura`. Agentes especialistas (abaixo). Hooks `guard` (bloqueios do perfil) e `contexto` (resumo do projeto ao abrir a sessão). Scripts determinísticos e modelos de documento. Método de raciocínio em `referencias/raciocinio.md`. |
+| **fluxo** | Skills `iniciar`, `demanda`, `tecnica`, `plano`, `task`, `entregar`, `pr`, `status`, `daily`, `aprender`, `depurar`, `arquitetura`, `limpar`. Agentes especialistas (abaixo). Hooks `guard` (bloqueios do perfil) e `contexto` (resumo do projeto ao abrir a sessão). Scripts determinísticos e modelos de documento. Método de raciocínio em `referencias/raciocinio.md`. |
 
 ### Rastreador e CI/CD
 | Plugin | O que traz |
@@ -158,6 +158,7 @@ Cada agente roda em contexto isolado, com ferramentas restritas, e devolve só o
 | `revisor` | Toda tarefa, antes do commit | Achados com `arquivo:linha`, execução simulada, N+1, concorrência |
 | `depurador` | `/fluxo:depurar`; teste falhando sem causa clara | Causa raiz com evidência, hipóteses testadas, teste de regressão |
 | `validador` | Toda tarefa, no ambiente | Tabela de resultados (HTTP, SQL, comando ou navegador) |
+| `limpador` | Fim da demanda, antes do PR; `/fluxo:limpar` | Descartáveis, itens em dúvida com recomendação, restos de depuração com `arquivo:linha` |
 | `design:designer` | Trabalho de UI à parte | Tema, telas, animações, revisão visual |
 
 Todos seguem o **método de raciocínio** do plugin ([`plugins/fluxo/referencias/raciocinio.md`](plugins/fluxo/referencias/raciocinio.md)): modelar entrada/estado/fronteiras, contrato (pré/pós-condição e invariante), lista de casos de borda, custo (O() e I/O), execução simulada, **simplicidade sem overengineering** (nada de abstração, camada ou infraestrutura sem requisito), depuração por hipóteses e verificação antes de dizer "pronto".
@@ -182,7 +183,7 @@ Cada especialista declara o modelo por família, escolhido pela suíte de compor
 | --- | --- | --- |
 | `analista` | `haiku` | Leitura e levantamento; ≈ 15% do custo do opus sem perder caso. |
 | `revisor`, `depurador`, `testador` | `sonnet` | ≈ 54% do custo do opus; o `testador` falhou no haiku. |
-| `arquiteto`, `seguranca`, `validador`, `designer`, `analista-de-logs` | `inherit` (modelo da sessão) | Decisão cara de desfazer, achado caro de perder, ou sem caso medido. |
+| `arquiteto`, `seguranca`, `validador`, `limpador`, `designer`, `analista-de-logs` | `inherit` (modelo da sessão) | Decisão cara de desfazer, achado caro de perder, ou sem caso medido. |
 
 Vale no Claude Code; outros hosts usam o modelo que escolherem. Para mudar um especialista no seu projeto, crie `.claude/agents/<nome>.md` com o mesmo nome (detalhes e cuidados em [`hosts.md`](plugins/fluxo/referencias/hosts.md)). A suíte mostra o custo do agente e do juiz quando o CLI devolve JSON (`claude -p --output-format json`).
 
@@ -209,6 +210,7 @@ python -I plugins/fluxo/scripts/mcp_documentacao.py --host cursor   # .cursor/mc
 | Documentar ou revisar a arquitetura | `/fluxo:arquitetura mapa` · `/fluxo:arquitetura revisar` |
 | Onde paramos? | `/fluxo:status` |
 | Relatório da daily | `/fluxo:daily` |
+| Limpar temporários e liberar espaço em disco | `/fluxo:limpar` |
 | Descrição do PR | `/fluxo:pr` |
 | Pipeline (criar, ajustar, diagnosticar) | `/azure-pipelines:pipeline` · `/github-actions:actions` · `/gitlab-ci:gitlab` |
 | Transformar uma correção em regra | `/fluxo:aprender` |
@@ -228,6 +230,7 @@ Tudo o que é específico de um projeto fica em `.claude/projeto.json` ([schema]
 | `infra` | Nuvem, onde roda (kubernetes, compose, app-service…), pasta de IaC, registro, observabilidade | técnica, arquiteto, segurança |
 | `git` | Branch base, formato do commit, coautor, push humano ou permitido | task, pr, guard |
 | `protecao` | Textos/diretórios proibidos, arquivos gerados, segredos | guard (bloqueio real) |
+| `limpeza` | `descartaveis` e `manter` (padrões de arquivos não versionados) e `dias_log` (padrão 7) | task, depurar, entregar, limpar |
 | `pare_e_pergunte` | Situações do projeto em que o ciclo para | task |
 | `design` | Tokens, design system, plataformas, referências | design |
 | `conhecimento` | `novidades`: `sugerir` (padrão; novidade vira sugestão) ou `aplicar` (projeto novo usa a versão suportada mais recente) | todos os especialistas e skills de stack |
@@ -240,6 +243,7 @@ Valide sempre que mudar: `python -I <scripts>/perfil.py validar` (o hook de iní
 - Commit **só com o seu "pode commitar"**, uma tarefa por vez.
 - Diretórios proibidos, arquivos gerados e arquivos de segredo declarados em `protecao` não são lidos nem editados.
 - Commit com JWT, chave privada, chave AWS ou token do GitHub nas linhas adicionadas é bloqueado sempre.
+- A limpeza passa por `limpeza.py`: apaga sozinha só o que o fluxo criou, pergunta sobre o resto e nunca toca em arquivo versionado, segredo, especificação ou histórico de ferramenta de IA.
 - Nada é implementado antes das três aprovações (funcional, técnica, plano).
 
 ## Documentos de uma demanda

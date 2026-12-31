@@ -76,6 +76,20 @@ python -I <scripts>/perfil.py validar
 
 Ele também avisa incoerências, como `kubernetes` em `stacks` sem `infra.execucao`.
 
+## O que a limpeza pode apagar (opcional)
+
+Sem configuração, a limpeza apaga sozinha só o que o fluxo criou. Se o seu projeto gera relatórios a cada execução, declare os padrões:
+
+```json
+"limpeza": {
+  "descartaveis": ["test-results/**", "**/*.trace"],
+  "manter": ["test-results/referencia/**"],
+  "dias_log": 7
+}
+```
+
+Os padrões valem só para arquivos não versionados, e `manter` vence `descartaveis`. `dias_log` é a idade em que os logs de execuções anteriores saem. Veja o que ela nunca apaga em [Proteções](protecoes.md).
+
 ## Azure Boards (opcional)
 
 Instale o plugin `azure-boards`, configure o MCP do Azure DevOps na máquina e declare o rastreador no perfil:

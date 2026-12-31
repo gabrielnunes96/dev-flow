@@ -96,9 +96,9 @@
         "CA-17"
       ],
       "validacao": "claude plugin validate . && python -m unittest discover -s tests",
-      "estado": "a_fazer",
+      "estado": "feito",
       "wi": null,
-      "commit": null
+      "commit": "7363fa2"
     },
     {
       "id": "T6",
