@@ -13,6 +13,7 @@
   "stack-front": "linguagem",
   "stack-git": "infra",
   "stack-go": "linguagem",
+  "stack-ios": "linguagem",
   "stack-java": "linguagem",
   "stack-kubernetes": "infra",
   "stack-linux": "infra",

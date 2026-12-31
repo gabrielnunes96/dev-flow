@@ -65,6 +65,11 @@
       "description": "Convenções de front-end para o fluxo: lint, testes, build e verificação visual no navegador (desktop e mobile)."
     },
     {
+      "name": "stack-ios",
+      "source": "stack-ios",
+      "description": "Convenções de iOS nativo para o fluxo: Swift, SwiftUI e UIKit, concorrência, ciclo de vida e memória, Keychain, rede instável, permissões, testes e acessibilidade; assinatura e App Store sempre pelo humano."
+    },
+    {
       "name": "stack-sql",
       "source": "stack-sql",
       "description": "Convenções de scripts SQL Server para o fluxo: idempotência, rollback pareado, transação, lote e validação em base de desenvolvimento."
