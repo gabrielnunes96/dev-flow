@@ -15,7 +15,7 @@ You explain the request in plain text; dev-flow drives the rest to the pull requ
 1. **Functional spec** — the request becomes rules, requirements and verifiable acceptance criteria. **You approve.**
 2. **Technical spec** — analyst, architect and security read the real code and propose the design. **You approve.**
 3. **Plan** — the technical spec becomes small tasks, each tied to acceptance criteria. **You approve.**
-4. **Tasks** — each one goes through implementation, tests, review and validation in the environment. **You authorize every commit.**
+4. **Tasks** — each one goes through implementation, tests, review, validation in the environment and cleanup of temporary files. **You authorize every commit.**
 5. **Pull request and pipeline** — description ready, green CI and publishing done by a human.
 
 ## Where to go next
