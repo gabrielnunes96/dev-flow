@@ -43,6 +43,7 @@
   "perfil/git": "Branch, commit and push policy that the task cycle follows.",
   "perfil/idioma": "The project's language, used for interface text and commit messages; the flow's specs are written in pt-BR.",
   "perfil/infra": "Where and how the application runs; read by the technical spec, the architect, the security agent and the infrastructure skills.",
+  "perfil/limpeza": "What the cleanup step may delete in this project (scripts/limpeza.py). Patterns relative to the root, with *, ? and **.",
   "perfil/nome": "Project name.",
   "perfil/pare_e_pergunte": "Project-specific situations in which the cycle stops and asks the user.",
   "perfil/protecao": "Read by the guard.py hook.",

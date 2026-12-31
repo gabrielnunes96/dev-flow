@@ -63,6 +63,21 @@ def obter(perfil, campo, padrao=None):
     return atual
 
 
+def problema_no_padrao(padrao):
+    """Motivo para recusar um padrão de limpeza (glob relativo à raiz), ou None."""
+    if not isinstance(padrao, str) or not padrao.strip():
+        return "deve ser texto não vazio"
+    if "\\" in padrao:
+        return "use '/' como separador"
+    if padrao.startswith(("/", "~")) or re.match(r"[A-Za-z]:", padrao):
+        return "deve ser relativo à raiz do projeto"
+    if ".." in padrao.split("/"):
+        return "não pode conter '..'"
+    if not padrao.strip("*?./"):
+        return "casa com tudo; seja específico"
+    return None
+
+
 def validar(perfil):
     """Lista de (nível, mensagem); nível 'erro' ou 'aviso'."""
     problemas = []
@@ -141,6 +156,26 @@ def validar(perfil):
                 erro(f"conhecimento.novidades: '{novidades}' inválido ({', '.join(sorted(NOVIDADES))}).")
             for chave in sorted(set(conhecimento) - {"novidades"}):
                 aviso(f"conhecimento.{chave}: campo desconhecido (só 'novidades'); será ignorado.")
+
+    limpeza = perfil.get("limpeza")
+    if limpeza is not None:
+        if not isinstance(limpeza, dict):
+            erro("limpeza: deve ser objeto.")
+        else:
+            for c in ("descartaveis", "manter"):
+                padroes = limpeza.get(c, [])
+                if not isinstance(padroes, list):
+                    erro(f"limpeza.{c}: deve ser lista de padrões.")
+                    continue
+                for i, p in enumerate(padroes):
+                    motivo = problema_no_padrao(p)
+                    if motivo:
+                        erro(f"limpeza.{c}[{i}]: {motivo}.")
+            dias = limpeza.get("dias_log", 7)
+            if isinstance(dias, bool) or not isinstance(dias, int) or dias < 1:
+                erro("limpeza.dias_log: deve ser inteiro maior que zero.")
+            for chave in sorted(set(limpeza) - {"descartaveis", "manter", "dias_log"}):
+                aviso(f"limpeza.{chave}: campo desconhecido; será ignorado.")
 
     ci = perfil.get("ci")
     if ci is not None:

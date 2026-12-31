@@ -1,0 +1,121 @@
+{
+  "demanda": "limpeza-no-fim",
+  "titulo": "Limpeza no fim do fluxo",
+  "item_raiz": null,
+  "tarefas": [
+    {
+      "id": "T1",
+      "titulo": "Campo limpeza no perfil",
+      "descricao": "Schema, perfil.py validar e testes; padrões e prazo inválidos recusados.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [],
+      "criterios": [
+        "CA-11"
+      ],
+      "validacao": "claude plugin validate . && python -m unittest discover -s tests",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T2",
+      "titulo": "Script de limpeza do projeto",
+      "descricao": "limpeza.py com listar, registrar e aplicar; proteções, links e prazo de log.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T1"
+      ],
+      "criterios": [
+        "CA-1",
+        "CA-2",
+        "CA-3",
+        "CA-4",
+        "CA-5",
+        "CA-6",
+        "CA-7"
+      ],
+      "validacao": "claude plugin validate . && python -m unittest discover -s tests",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T3",
+      "titulo": "Restos de depuração e sobras na branch",
+      "descricao": "Comando restos, com arquivo:linha.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T2"
+      ],
+      "criterios": [
+        "CA-8",
+        "CA-9"
+      ],
+      "validacao": "claude plugin validate . && python -m unittest discover -s tests",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T4",
+      "titulo": "Pastas de sessão de IA e worktrees",
+      "descricao": "Opção --ia: lista fechada de formatos, uso em andamento, aprovação por pasta; worktree sem forçar.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T2"
+      ],
+      "criterios": [
+        "CA-12",
+        "CA-13",
+        "CA-14",
+        "CA-15",
+        "CA-16"
+      ],
+      "validacao": "claude plugin validate . && python -m unittest discover -s tests",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T5",
+      "titulo": "Especialista limpador, skill limpar e etapas do fluxo",
+      "descricao": "Agente, skill nova, etapas em task, depurar, entregar e pr; pasta padrão nos especialistas.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T3",
+        "T4"
+      ],
+      "criterios": [
+        "CA-8",
+        "CA-10",
+        "CA-17"
+      ],
+      "validacao": "claude plugin validate . && python -m unittest discover -s tests",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T6",
+      "titulo": "Documentação e versão 0.7.0",
+      "descricao": "README, conceitos, site nos dois idiomas, catálogo e manifestos sincronizados.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T5"
+      ],
+      "criterios": [
+        "CA-10"
+      ],
+      "validacao": "claude plugin validate . && python -m unittest discover -s tests",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    }
+  ]
+}
