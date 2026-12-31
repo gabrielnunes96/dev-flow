@@ -70,6 +70,11 @@
       "description": "Convenções de iOS nativo para o fluxo: Swift, SwiftUI e UIKit, concorrência, ciclo de vida e memória, Keychain, rede instável, permissões, testes e acessibilidade; assinatura e App Store sempre pelo humano."
     },
     {
+      "name": "stack-android",
+      "source": "stack-android",
+      "description": "Convenções de Android nativo para o fluxo: Kotlin, Compose e Views, corrotinas com ciclo de vida, morte de processo, Room, Keystore, permissões, R8, testes e acessibilidade; assinatura e Google Play sempre pelo humano."
+    },
+    {
       "name": "stack-sql",
       "source": "stack-sql",
       "description": "Convenções de scripts SQL Server para o fluxo: idempotência, rollback pareado, transação, lote e validação em base de desenvolvimento."

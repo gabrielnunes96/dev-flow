@@ -93,6 +93,13 @@
       "category": "development"
     },
     {
+      "name": "stack-android",
+      "source": "./plugins/stack-android",
+      "description": "Convenções de Android nativo para o fluxo: Kotlin, Compose e Views, corrotinas com ciclo de vida, morte de processo, Room, Keystore, permissões, R8, testes e acessibilidade; assinatura e Google Play sempre pelo humano.",
+      "version": "0.1.0",
+      "category": "development"
+    },
+    {
       "name": "stack-sql",
       "source": "./plugins/stack-sql",
       "description": "Convenções de scripts SQL Server para o fluxo: idempotência, rollback pareado, transação, lote e validação em base de desenvolvimento.",

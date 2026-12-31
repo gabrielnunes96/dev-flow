@@ -6,6 +6,7 @@
   "github-actions": "ci",
   "gitlab-ci": "ci",
   "logs": "extra",
+  "stack-android": "linguagem",
   "stack-bash": "linguagem",
   "stack-db-deploy": "banco",
   "stack-docker": "infra",
