@@ -31,6 +31,20 @@ class PerfilTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 perfil.carregar(raiz)
 
+    def test_limpeza_aponta_cada_campo_invalido(self):  # limpeza-no-fim CA-11
+        base = {"nome": "X", "stacks": ["python"], "comandos": {"teste": "x"}}
+        ok = {"descartaveis": ["test-results/**", "*.trace"], "manter": ["test-results/base/**"], "dias_log": 1}
+        self.assertEqual(perfil.validar({**base, "limpeza": ok}), [])
+        self.assertEqual(perfil.validar({**base, "limpeza": {}}), [])
+        casos = [([], "limpeza:"), ({"descartaveis": "x"}, "limpeza.descartaveis:"), ({"dias_log": 0}, "limpeza.dias_log"),
+                 ({"dias_log": True}, "limpeza.dias_log"), ({"dias_log": "7"}, "limpeza.dias_log")]
+        casos += [({"descartaveis": [p]}, "limpeza.descartaveis[0]")
+                  for p in ("/tmp/x", "~/x", "C:/x", "a\\b", "../x", "a/../b", "*", "**", "**/*", "./", "", 3)]
+        casos.append(({"manter": ["ok", "/x"]}, "limpeza.manter[1]"))
+        for valor, trecho in casos:
+            erros = [m for n, m in perfil.validar({**base, "limpeza": valor}) if n == "erro"]
+            self.assertTrue(len(erros) == 1 and trecho in erros[0], (valor, erros))
+
     def test_validar_erros_e_avisos(self):
         problemas = perfil.validar(
             {

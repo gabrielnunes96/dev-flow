@@ -13,6 +13,7 @@ Do it all at once with `/fluxo:entregar` and the request in plain text, or go st
 | Technical spec | `/fluxo:tecnica` | `02-tecnica.md`: components, contracts before and after, data, security, tests per criterion, risks, rollout; ADRs | `analista` per repository; `arquiteto` if there is a structural decision; `seguranca` if there is attack surface | Decide cost, deadline and product; approve |
 | Plan | `/fluxo:plano` | `tarefas.json` and `03-plano.md`: one task = one commit = one verifiable delivery | Cards in Boards, if configured | Approve the order and the split |
 | Tasks | `/fluxo:task todas` | Code, tests, one card and one commit per task | `testador`, `revisor`, `seguranca`, `validador`, `depurador` | Authorize each commit |
+| Cleanup | `/fluxo:limpar` | Temporary files and old logs deleted, local application stopped | `limpador` | Decide on the items in doubt |
 | PR | `/fluxo:pr` | `pr.md` and the pull request, opened after your push | The CI skill, to follow the pipeline | Push and merge |
 
 > [!WARNING]

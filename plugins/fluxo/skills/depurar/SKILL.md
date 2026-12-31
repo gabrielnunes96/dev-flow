@@ -14,6 +14,7 @@ Método: `../../referencias/raciocinio.md` (seção 6), relativo a esta skill. S
 - Bug em produção com impacto (dado sendo corrompido, indisponibilidade): dizer ao usuário que a mitigação (rollback, feature flag, desligar job) vem antes da correção, e que ela é decisão dele.
 
 ## 2. Investigar
+- Script e log de reprodução só em `.claude/local/tmp/{slug}/correcao/`.
 - Causa óbvia e local (erro de digitação, import faltando, com stack trace apontando a linha) → seguir direto ao passo 3.
 - Senão, disparar o especialista `../../agents/depurador.md` com: sintoma, reprodução, stacks, versão boa conhecida (se houver) e o caminho dos scripts `S`. Ele devolve causa raiz com evidência e a correção mínima proposta. Como disparar: `../../referencias/hosts.md`.
 - Registrar em `bug.md`: hipóteses testadas, causa raiz (`arquivo:linha`) e gatilho.
@@ -27,10 +28,11 @@ Método: `../../referencias/raciocinio.md` (seção 6), relativo a esta skill. S
 - O mesmo padrão em outros lugares (o depurador lista) → corrigir junto se for a mesma causa; senão, listar como tarefa à parte.
 - `comandos.teste` (e `build`/`lint`) verdes. Teste novo passando.
 
-## 5. Revisar, validar, commitar
+## 5. Revisar, validar, limpar, commitar
 - Especialista `../../agents/revisor.md` com o bug, a causa e o diff (critério de aceite = "o sintoma não ocorre e o teste de regressão passa").
 - Validação no ambiente pelo especialista `../../agents/validador.md` quando `validacao.tipo` ≠ `nenhuma`, reproduzindo o cenário original.
-- Commit como no ciclo da tarefa (skill `task`, passo 6): stage só dos arquivos da correção, pedir permissão, mensagem `Corrige <sintoma>` no `git.formato_commit`. Nunca push.
+- Limpeza como no ciclo da tarefa (skill `task`, passo 6), com `--demanda {slug} --tarefa correcao`: `limpeza.py restos` e `aplicar`, só depois de o sintoma sumir. Bug ainda aberto → os logs ficam.
+- Commit como no ciclo da tarefa (skill `task`, passo 7): stage só dos arquivos da correção, pedir permissão, mensagem `Corrige <sintoma>` no `git.formato_commit`. Nunca push.
 
 ## 6. Fechar
 - `bug.md` completo: causa, correção (hash), teste, validação, como evitar (regra nova?).

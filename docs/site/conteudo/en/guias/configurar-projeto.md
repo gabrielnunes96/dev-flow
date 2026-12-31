@@ -76,6 +76,20 @@ python -I <scripts>/perfil.py validar
 
 It also warns about inconsistencies, such as `kubernetes` in `stacks` without `infra.execucao`.
 
+## What the cleanup may delete (optional)
+
+Without configuration, the cleanup deletes on its own only what the flow created. If your project produces reports on every run, declare the patterns:
+
+```json
+"limpeza": {
+  "descartaveis": ["test-results/**", "**/*.trace"],
+  "manter": ["test-results/reference/**"],
+  "dias_log": 7
+}
+```
+
+The patterns apply only to unversioned files, and `manter` (keep) wins over `descartaveis` (disposable). `dias_log` is the age, in days, at which logs from earlier runs are deleted. See what it never deletes in [Safeguards](protecoes.md).
+
 ## Azure Boards (optional)
 
 Install the `azure-boards` plugin, configure the Azure DevOps MCP on the machine and declare the tracker in the profile:

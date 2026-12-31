@@ -11,7 +11,7 @@ O processo é o mesmo. Muda só como o host carrega skills, agentes e hooks.
 Se o host tiver ferramenta de pergunta estruturada (ex.: AskUserQuestion no Claude), use. Senão, pergunte no chat — no máximo 4 perguntas por rodada, com opções e uma recomendação.
 
 ## Especialistas (agentes)
-Arquivos em `../../agents/<especialista>.md` (relativo à skill). Dispare um subagente / Task / sessão isolada com esse prompt. Nomes: `analista`, `arquiteto`, `revisor`, `seguranca`, `testador`, `depurador`, `validador`. Sem harness de subagente → leia o arquivo e execute o papel na sessão atual, devolvendo o mesmo formato de resumo.
+Arquivos em `../../agents/<especialista>.md` (relativo à skill). Dispare um subagente / Task / sessão isolada com esse prompt. Nomes: `analista`, `arquiteto`, `revisor`, `seguranca`, `testador`, `depurador`, `validador`, `limpador`. Sem harness de subagente → leia o arquivo e execute o papel na sessão atual, devolvendo o mesmo formato de resumo.
 
 ## Modelo de cada especialista
 O frontmatter dos especialistas traz `model` por **família** (`haiku`, `sonnet`, `opus`) ou `inherit` (o modelo da sessão), escolhido pela medição da suíte de comportamento (`docs/demandas/modelo-e-documentacao/medicao.md` no repositório do dev-flow): leitura e levantamento num modelo mais barato; decisão estrutural e segurança no modelo da sessão.

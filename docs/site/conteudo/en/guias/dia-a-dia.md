@@ -17,6 +17,7 @@ tipo: guia
 | Fix a bug at its root cause | `/fluxo:depurar <error>` |
 | Record an architecture decision | `/fluxo:arquitetura adr <decision>` |
 | What to say at the daily | `/fluxo:daily` |
+| Clean up temporary files and free disk space | `/fluxo:limpar` |
 | Pull request description | `/fluxo:pr` |
 | Turn a correction of yours into a rule | `/fluxo:aprender` |
 | Create, adjust or diagnose the pipeline | `/azure-pipelines:pipeline` · `/github-actions:actions` · `/gitlab-ci:gitlab` |

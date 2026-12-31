@@ -17,6 +17,7 @@ tipo: guia
 | Corrigir um bug pela causa raiz | `/fluxo:depurar <erro>` |
 | Registrar uma decisão de arquitetura | `/fluxo:arquitetura adr <decisão>` |
 | A fala da daily | `/fluxo:daily` |
+| Limpar temporários e liberar espaço em disco | `/fluxo:limpar` |
 | Descrição do pull request | `/fluxo:pr` |
 | Transformar uma correção sua em regra | `/fluxo:aprender` |
 | Criar, ajustar ou diagnosticar a pipeline | `/azure-pipelines:pipeline` · `/github-actions:actions` · `/gitlab-ci:gitlab` |

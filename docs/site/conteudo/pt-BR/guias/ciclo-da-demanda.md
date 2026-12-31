@@ -13,6 +13,7 @@ Faça tudo de uma vez com `/fluxo:entregar` e a demanda em texto livre, ou vá e
 | Técnica | `/fluxo:tecnica` | `02-tecnica.md`: componentes, contratos antes e depois, dados, segurança, testes por critério, riscos, implantação; ADRs | `analista` por repositório; `arquiteto` se há decisão estrutural; `seguranca` se há superfície de ataque | Decide custo, prazo e produto; aprova |
 | Plano | `/fluxo:plano` | `tarefas.json` e `03-plano.md`: uma tarefa = um commit = uma entrega verificável | Cards no Boards, se configurado | Aprova a ordem e o corte |
 | Tarefas | `/fluxo:task todas` | Código, testes, um card e um commit por tarefa | `testador`, `revisor`, `seguranca`, `validador`, `depurador` | Autoriza cada commit |
+| Limpeza | `/fluxo:limpar` | Temporários e logs antigos apagados, aplicação local encerrada | `limpador` | Decide sobre os itens em dúvida |
 | PR | `/fluxo:pr` | `pr.md` e o pull request aberto depois do seu push | Skill do CI, para acompanhar a pipeline | Faz o push e o merge |
 
 > [!WARNING]

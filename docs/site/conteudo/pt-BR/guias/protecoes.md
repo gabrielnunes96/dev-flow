@@ -28,6 +28,18 @@ Estas não dependem do hook, mas o fluxo as segue em todo passo:
 - `terraform apply` e deploy em produção, nunca pela sessão;
 - validação de banco só em base de desenvolvimento.
 
+## O que a limpeza nunca apaga
+
+O script de limpeza confere cada item de novo na hora de apagar. A exclusão é definitiva, por isso estas travas valem mesmo com a sua aprovação:
+
+- arquivos versionados, especificações, segredos e dados de validação do perfil;
+- configurações do Git e do agente, e tudo fora do projeto;
+- histórico e memória das ferramentas de IA.
+
+Pastas temporárias de sessões de IA costumam ocupar muito espaço. Elas aparecem em `/fluxo:limpar` com tamanho e data, e só saem as que você aprovar. A sessão atual, as pastas em uso e as alteradas nas últimas 24 horas não são oferecidas. Por enquanto, isso reconhece o Claude Code em Linux e macOS.
+
+Worktrees de agentes também pedem aprovação, e ficam se tiverem alteração pendente ou commit que só existe ali.
+
 ## Quando ele bloqueia você
 
 O guard está aplicando o perfil. Se a regra estiver errada, ajuste `protecao` em `.claude/projeto.json`. Se o bloqueio for de `git push`, faça o push você mesmo no terminal.

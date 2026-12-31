@@ -40,6 +40,6 @@ Each specialist declares its model by family. The choice comes from the [accurac
 | --- | --- | --- |
 | `analista` | `haiku` | Reading and surveying: about 15% of the cost of opus, without losing a case |
 | `revisor`, `depurador`, `testador` | `sonnet` | About 54% of the cost of opus; the tester failed on haiku |
-| `arquiteto`, `seguranca`, `validador`, `designer`, `analista-de-logs` | `inherit` (the session's model) | Decision expensive to undo, finding expensive to miss, or no measured case |
+| `arquiteto`, `seguranca`, `validador`, `limpador`, `designer`, `analista-de-logs` | `inherit` (the session's model) | Decision expensive to undo, finding expensive to miss, or no measured case |
 
 This applies to Claude Code; other hosts use the model they choose. To change a specialist in your project, create `.claude/agents/<name>.md` with the same name and require review on that file. Do not use `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` for this: it is a measurement feature and would downgrade `seguranca` and `arquiteto` too. The details are in [hosts.md](https://github.com/gabrielnunes96/dev-flow/blob/main/plugins/fluxo/referencias/hosts.md) (in Portuguese).

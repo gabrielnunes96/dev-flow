@@ -40,6 +40,6 @@ Cada especialista declara o modelo por família. A escolha sai da [medição de 
 | --- | --- | --- |
 | `analista` | `haiku` | Leitura e levantamento: cerca de 15% do custo do opus, sem perder caso |
 | `revisor`, `depurador`, `testador` | `sonnet` | Cerca de 54% do custo do opus; o testador falhou no haiku |
-| `arquiteto`, `seguranca`, `validador`, `designer`, `analista-de-logs` | `inherit` (o modelo da sessão) | Decisão cara de desfazer, achado caro de perder, ou sem caso medido |
+| `arquiteto`, `seguranca`, `validador`, `limpador`, `designer`, `analista-de-logs` | `inherit` (o modelo da sessão) | Decisão cara de desfazer, achado caro de perder, ou sem caso medido |
 
 Vale no Claude Code; outros hosts usam o modelo que escolherem. Para mudar um especialista no seu projeto, crie `.claude/agents/<nome>.md` com o mesmo nome e peça revisão obrigatória nesse arquivo. Não use `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` para isso: é recurso de medição e rebaixaria também `seguranca` e `arquiteto`. Os detalhes estão em [hosts.md](https://github.com/gabrielnunes96/dev-flow/blob/main/plugins/fluxo/referencias/hosts.md).

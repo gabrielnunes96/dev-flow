@@ -101,6 +101,23 @@ class MarketplaceTests(unittest.TestCase):
         self.assertEqual(set(props["infra"]["properties"]["nuvem"]["enum"]), perfil.NUVENS)
         self.assertEqual(set(props["infra"]["properties"]["execucao"]["items"]["enum"]), perfil.EXECUCOES)
 
+    def test_limpeza_tem_lugar_certo_no_fluxo(self):  # limpeza-no-fim CA-10 e CA-17
+        skill = lambda nome: _ler(os.path.join(FLUXO, "skills", nome, "SKILL.md"))  # noqa: E731
+        titulos = re.findall(r"^## \d+\. (\w+)", skill("task"), re.M)
+        i = titulos.index("Limpeza")
+        self.assertEqual(titulos[i - 1:i + 2], ["Validação", "Limpeza", "Commit"])
+        depurar = skill("depurar")
+        self.assertLess(depurar.index("- Validação no ambiente"), depurar.index("- Limpeza como"))
+        self.assertLess(depurar.index("- Limpeza como"), depurar.index("- Commit como"))
+        etapas = dict(re.findall(r"^\| \d+\. (\w+) \| (.+)$", skill("entregar"), re.M))
+        nomes = list(etapas)
+        self.assertEqual(nomes[nomes.index("Limpeza") - 1:nomes.index("Limpeza") + 2], ["Tarefas", "Limpeza", "PR"])
+        self.assertIn("servico.py derrubar", etapas["Limpeza"])
+        self.assertIn("fluxo:limpar", etapas["Limpeza"])
+        self.assertIn("limpeza.py restos --base", skill("pr"))
+        limpador = _frontmatter(_ler(os.path.join(FLUXO, "agents", "limpador.md")))
+        self.assertFalse({"Edit", "Write"} & set(limpador["tools"].split(", ")))
+
     def test_provedor_de_ci_tem_plugin(self):
         mapa = {"azure-pipelines": "azure-pipelines", "github-actions": "github-actions", "gitlab-ci": "gitlab-ci"}
         for provedor in perfil.PROVEDORES_CI - {"nenhum"}:

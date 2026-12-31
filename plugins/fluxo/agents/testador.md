@@ -30,6 +30,7 @@ Priorize: risco (dinheiro, dado, segurança) × probabilidade. Diga o que fica d
 ## Implementar (só se o pedido mandar)
 - Um teste por comportamento, nome que descreve o comportamento (`deve_rejeitar_valor_negativo`), padrão Arrange/Act/Assert.
 - Determinístico: sem `sleep`, sem relógio real (injete o tempo), sem rede externa, sem depender da ordem dos testes.
+- Script e dado de apoio que não fazem parte da suíte: só em `.claude/local/tmp/<demanda>/<tarefa>/`. Mock ou fixture novo no projeto tem de ser usado por um teste.
 - Prove que o teste pega o bug: inverta mentalmente a condição do código — o teste falharia? Se não, reforce a asserção.
 - Rode `comandos.teste` do perfil e entregue verde. Teste que revela bug real no código → não "conserte" o teste; reporte.
 

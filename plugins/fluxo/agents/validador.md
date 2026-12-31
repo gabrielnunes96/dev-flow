@@ -31,5 +31,6 @@ O que você sabe de uma tecnologia pode estar velho — ou novo demais para este
 - Subir com `servico.py subir`, abrir a URL no navegador embutido, executar os passos do pedido, conferir em desktop e mobile, e devolver o que viu (texto, não opinião).
 
 ## Sempre
+- Captura de tela, log e lote gravados em disco vão em `.claude/local/tmp/<demanda>/<tarefa>/`.
 - Nunca leia, imprima ou repita tokens (`validacao.token.arquivo`) nem senhas; mascare o que estiver em `validacao.mascarar`.
 - Saída: a tabela (`Chamada | Status | Resultado`, HTML pronto para o card) e, abaixo, uma linha por resultado inesperado explicando o que veio.

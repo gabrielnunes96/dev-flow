@@ -149,6 +149,16 @@
         "novidades": { "type": "string", "enum": ["sugerir", "aplicar"], "default": "sugerir", "description": "sugerir: novidade que o projeto não usa vira sugestão; aplicar: projeto novo ou que acompanha novidades pode usar a versão suportada mais recente (LTS quando houver)." }
       }
     },
+    "limpeza": {
+      "type": "object",
+      "description": "O que a etapa de limpeza pode apagar neste projeto (scripts/limpeza.py). Padrões relativos à raiz, com *, ? e **.",
+      "additionalProperties": false,
+      "properties": {
+        "descartaveis": { "type": "array", "items": { "type": "string" }, "description": "Arquivos não versionados que podem ser apagados sem perguntar (ex.: test-results/**)." },
+        "manter": { "type": "array", "items": { "type": "string" }, "description": "Exceções que nunca são apagadas; vencem descartaveis." },
+        "dias_log": { "type": "integer", "minimum": 1, "default": 7, "description": "Idade, em dias, a partir da qual log e temporário de execuções anteriores são apagados." }
+      }
+    },
     "ci": {
       "type": "object",
       "description": "Onde roda a integração e entrega contínuas; define a skill de pipeline usada pelo fluxo.",
