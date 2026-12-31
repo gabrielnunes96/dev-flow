@@ -1,0 +1,15 @@
+{
+  "name": "stack-android",
+  "version": "0.1.0",
+  "description": "Convenções de Android nativo para o fluxo: Kotlin, Compose e Views, corrotinas com ciclo de vida, morte de processo, Room, Keystore, permissões, R8, testes e acessibilidade; assinatura e Google Play sempre pelo humano.",
+  "author": {
+    "name": "Gabriel Nunes Campos"
+  },
+  "keywords": [
+    "android",
+    "kotlin",
+    "jetpack-compose",
+    "gradle",
+    "mobile"
+  ]
+}

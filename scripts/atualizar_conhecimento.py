@@ -44,7 +44,7 @@ BLOCO = re.compile(r"(<!-- versoes:inicio -->)(.*?)(<!-- versoes:fim -->)", re.S
 SECOES = ("## Fontes oficiais", "## Versões", "## Mudanças a observar")
 SEM_SUPORTE_MOSTRADOS = 2
 SEM_PRODUTO = "-"
-EXTENSOES = (".md", ".yml", ".yaml", ".json", ".tf", ".txt", ".toml", ".cs", ".py", ".js", ".ts", ".css", ".html", ".sh", ".ps1", ".psm1", ".psd1")
+EXTENSOES = (".md", ".yml", ".yaml", ".json", ".tf", ".txt", ".toml", ".cs", ".py", ".js", ".ts", ".css", ".html", ".sh", ".ps1", ".psm1", ".psd1", ".kts", ".gradle", ".kt", ".swift")
 
 # Codinome de distribuição em tag de imagem (debian:bookworm-slim, node:lts-bullseye, aspnet:8.0-focal,
 # openjdk:11-jre-slim-buster): tag sozinha só nas imagens da própria distribuição; nas outras, o codinome vem
@@ -72,6 +72,11 @@ PADROES = {
     "mssqlserver": [r"\bSQL Server\s+(20\d\d)\b"],
     "django": [r"\bDjango\s+(\d\.\d)\b"],
     "docker-engine": [r"\bDocker (?:Engine\s+)?(\d{2}\.\d+)\b", r"\bdocker:(\d{2}\.\d+)"],
+    # Versão do sistema, não nível de API: "API 34" e "SDK 34" não casam.
+    "ios": [r"\biOS\s+(\d{1,2})\b"],
+    "android": [r"\bAndroid\s+(\d{1,2}(?:\.\d)?)\b"],
+    "kotlin": [r"\b[Kk]otlin\s+(\d\.\d+)\b", r"\bkotlin\(\"[\w.-]+\"\)\s+version\s+\"(\d\.\d+)",
+               r"\borg\.jetbrains\.kotlin[\w.-]*[\"']\)?\s+version\s+[\"'](\d\.\d+)"],
     "git": [r"\b[Gg]it\s+v?(2\.\d+)\b"],
     "powershell": [r"(?i)\b(?:PowerShell|pwsh)\s+(?:Core\s+)?(7\.\d+)\b", r"(?i)\bpowershell:(?:lts-)?(7\.\d+)\b",
                    r"(?i)#Requires\s+-Version\s+(7\.\d+)"],

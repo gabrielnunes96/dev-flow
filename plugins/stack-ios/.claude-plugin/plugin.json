@@ -1,0 +1,16 @@
+{
+  "name": "stack-ios",
+  "version": "0.1.0",
+  "description": "Convenções de iOS nativo para o fluxo: Swift, SwiftUI e UIKit, concorrência, ciclo de vida e memória, Keychain, rede instável, permissões, testes e acessibilidade; assinatura e App Store sempre pelo humano.",
+  "author": {
+    "name": "Gabriel Nunes Campos"
+  },
+  "keywords": [
+    "ios",
+    "swift",
+    "swiftui",
+    "uikit",
+    "xcode",
+    "mobile"
+  ]
+}

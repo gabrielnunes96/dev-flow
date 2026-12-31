@@ -159,6 +159,25 @@ class ConhecimentoScriptTests(unittest.TestCase):
         self.assertTrue(any(":1 cita dotnet 8.0" in m for m in citadas))
         self.assertTrue(any(":3 cita mssqlserver 2014" in m for m in citadas))
 
+    def test_mobile_cita_versao_do_sistema_e_nao_nivel_de_api(self):  # stacks-mobile CA-4
+        self._fonte("ios", [{"cycle": "27", "eol": False}, {"cycle": "16", "eol": "2025-03-31"}])
+        self._fonte("android", [{"cycle": "16", "eol": False}, {"cycle": "12", "eol": "2025-03-03"}, {"cycle": "12.1", "eol": "2025-03-03"}])
+        self._fonte("kotlin", [{"cycle": "2.5", "eol": "2028-06-02"}, {"cycle": "2.2", "eol": "2025-12-16"}])
+        self._atual("ios", "ios", "")
+        self._atual("android", "android,kotlin", "")
+        pasta = os.path.join(self.plugins, "stack-android")
+        self._escrever(os.path.join(pasta, "skills", "android", "SKILL.md"),
+                       "iOS 16.4\niOS 27\na partir do iOS 16\nAndroid 12\nAndroid 12.1\nAndroid 16\nAPI 12 e Android API 12\n"
+                       "compileSdk 12\nKotlin 2.2\nKotlin 2.5\ndesde o Android 12\n")
+        self._escrever(os.path.join(pasta, "templates", "build.gradle.kts"),
+                       'kotlin("android") version "2.2.21"\nid("org.jetbrains.kotlin.android") version "2.2.0"\n'
+                       'id("org.jetbrains.kotlin.android") version "2.5.0"\n')
+        citadas = [m for t, m in ac.levantar(HOJE, stacks=["ios", "android"], fonte_dir=self.fonte, gravar=False)
+                   if t == "versao_sem_suporte"]
+        linhas = sorted((os.path.basename(m.split(":")[0]), int(m.split(":")[1].split()[0])) for m in citadas)
+        self.assertEqual(linhas, [("SKILL.md", 1), ("SKILL.md", 4), ("SKILL.md", 5), ("SKILL.md", 9),
+                                  ("build.gradle.kts", 1), ("build.gradle.kts", 2)], citadas)
+
     def test_citacao_historica_e_ignorada_mas_palavra_parecida_nao(self):
         self._escrever(os.path.join(self.plugins, "stack-node", "skills", "node", "SKILL.md"),
                        "antes do Node 25\ndesde o Node 25\n# update Node 25\nmigrate Node 25\n")
