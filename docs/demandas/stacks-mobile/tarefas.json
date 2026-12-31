@@ -1,0 +1,97 @@
+{
+  "demanda": "stacks-mobile",
+  "titulo": "Stacks mobile: iOS e Android",
+  "item_raiz": null,
+  "tarefas": [
+    {
+      "id": "T1",
+      "titulo": "Citações de iOS, Android e Kotlin no levantamento",
+      "descricao": "PADROES, extensões varridas e testes.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [],
+      "criterios": [
+        "CA-4"
+      ],
+      "validacao": "claude plugin validate . && python -m unittest discover -s tests",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T2",
+      "titulo": "Plugin stack-ios",
+      "descricao": "Skill, atual.md, registro no perfil, no catálogo, no README e no site.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T1"
+      ],
+      "criterios": [
+        "CA-1",
+        "CA-2",
+        "CA-3",
+        "CA-6"
+      ],
+      "validacao": "claude plugin validate . && python -m unittest discover -s tests",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T3",
+      "titulo": "Plugin stack-android",
+      "descricao": "Skill, atual.md, registro no perfil, no catálogo, no README e no site.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T2"
+      ],
+      "criterios": [
+        "CA-1",
+        "CA-2",
+        "CA-3",
+        "CA-6"
+      ],
+      "validacao": "claude plugin validate . && python -m unittest discover -s tests",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T4",
+      "titulo": "Detecção na skill iniciar",
+      "descricao": "Sinais de iOS e Android, separados de java, com teste.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T3"
+      ],
+      "criterios": [
+        "CA-5"
+      ],
+      "validacao": "claude plugin validate . && python -m unittest discover -s tests",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    },
+    {
+      "id": "T5",
+      "titulo": "Casos de avaliação e versões",
+      "descricao": "Um caso por plataforma no revisor; versões e manifestos.",
+      "repo": ".",
+      "stack": "python",
+      "depende_de": [
+        "T3"
+      ],
+      "criterios": [
+        "CA-6",
+        "CA-7"
+      ],
+      "validacao": "claude plugin validate . && python -m unittest discover -s tests",
+      "estado": "a_fazer",
+      "wi": null,
+      "commit": null
+    }
+  ]
+}
