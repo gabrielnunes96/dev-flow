@@ -1,0 +1,459 @@
+"""Limpeza do fim do fluxo: apaga o que o próprio fluxo gerou e lista o resto para o usuário decidir.
+
+Uso: python -I limpeza.py listar    [--demanda S [--tarefa T]] [--json]            não altera nada
+     python -I limpeza.py registrar CAMINHO --demanda S [--tarefa T]   anota um temporário ANTES de criá-lo
+     python -I limpeza.py aplicar   [--demanda S [--tarefa T]] [--aprovar CAMINHO ...]
+
+Classes: descartavel (aplicar apaga), duvida (só com --aprovar), protegido (nunca).
+- Descartável: o que está em .claude/local/tmp/<demanda>/<tarefa>/, o que foi registrado e o que casa com
+  limpeza.descartaveis do perfil. Temporário de outra demanda só depois de limpeza.dias_log dias (padrão 7).
+- --tarefa limita ao que aquela tarefa criou.
+- A exclusão é definitiva. Tudo é classificado de novo na hora de apagar; link simbólico sai como link.
+
+Saída: 0 ok; 1 item recusado ou falha ao apagar; 2 uso inválido ou sem perfil.
+"""
+import argparse
+import datetime as dt
+import json
+import os
+import re
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import perfil as perfil_mod  # noqa: E402
+
+LOCAL = ".claude/local"
+TMP = LOCAL + "/tmp"
+REGISTRO = LOCAL + "/limpeza.jsonl"
+DIA = 86400
+CONFIG_HOST = (".git", ".claude", ".cursor", ".agents")
+DESTAQUE = ("*.bak", "*.orig", "*.patch", "*.diff", "*env*", "*.pem", "*.key")
+
+
+class Erro(Exception):
+    pass
+
+
+def _git(pasta, *args):
+    """Saída do git, ou None se falhar (sem repositório, sem git)."""
+    try:
+        r = subprocess.run(["git", "-c", "core.quotepath=off", *args], cwd=pasta, capture_output=True,
+                           text=True, encoding="utf-8", errors="surrogateescape")
+    except OSError:
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def regex_do_padrao(padrao):
+    """Glob relativo à raiz: * e ? não atravessam pasta; ** atravessa."""
+    saida, i = "", 0
+    while i < len(padrao):
+        if padrao.startswith("**/", i):
+            saida, i = saida + "(?:.*/)?", i + 3
+        elif padrao.startswith("**", i):
+            saida, i = saida + ".*", i + 2
+        else:
+            c = padrao[i]
+            saida, i = saida + {"*": "[^/]*", "?": "[^/]"}.get(c, re.escape(c)), i + 1
+    return re.compile(saida + r"\Z")
+
+
+def _sob(rel, base):
+    return rel == base or rel.startswith(base + "/")
+
+
+def _dentro(caminho, base):
+    caminho, base = os.path.normcase(caminho), os.path.normcase(base)
+    return caminho == base or caminho.startswith(base.rstrip(os.sep) + os.sep)
+
+
+def _real(caminho):
+    """Caminho absoluto com os pais resolvidos e o último nome intacto (o próprio item pode ser um link)."""
+    caminho = os.path.abspath(caminho)
+    return os.path.join(os.path.realpath(os.path.dirname(caminho)), os.path.basename(caminho))
+
+
+def _eh_pasta(caminho):
+    return os.path.isdir(caminho) and not os.path.islink(caminho)
+
+
+def medir(caminho):
+    """(bytes, última alteração, arquivos [(tamanho, caminho)]) sem seguir links."""
+    info = os.lstat(caminho)
+    if not _eh_pasta(caminho):
+        return info.st_size, info.st_mtime, [(info.st_size, caminho)]
+    total, novo, arquivos = 0, info.st_mtime, []
+    for pasta, pastas, nomes in os.walk(caminho):
+        for nome in pastas + nomes:
+            arq = os.path.join(pasta, nome)
+            try:
+                i = os.lstat(arq)
+            except OSError:
+                continue
+            novo = max(novo, i.st_mtime)
+            if not stat.S_ISDIR(i.st_mode):
+                total += i.st_size
+                arquivos.append((i.st_size, arq))
+    return total, novo, arquivos
+
+
+def tamanho(n):
+    for unidade in ("B", "KB", "MB"):
+        if n < 1024:
+            return f"{n:.0f} {unidade}"
+        n /= 1024
+    return f"{n:.1f} GB"
+
+
+def apagar(caminho, manter=lambda arq: None):
+    """Apaga arquivo, link ou árvore, deixando os arquivos em que manter(arq) é verdadeiro. → (bytes, problemas)."""
+    liberado, problemas = 0, []
+
+    def um(arq):
+        nonlocal liberado
+        if manter(arq):
+            return
+        try:
+            info = os.lstat(arq)
+            if os.name == "nt" and not stat.S_ISLNK(info.st_mode):
+                os.chmod(arq, stat.S_IWRITE)  # no Windows, arquivo só de leitura não é apagado
+            os.unlink(arq)
+            liberado += info.st_size
+        except OSError as e:
+            problemas.append(f"{arq}: {e.strerror or e}")
+
+    if not _eh_pasta(caminho):
+        um(caminho)
+        return liberado, problemas
+    # Pasta sem escrita (cache de módulos do Go, por exemplo) impede apagar o que está dentro.
+    def liberar(pasta):
+        if not os.path.islink(pasta) and not os.access(pasta, os.R_OK | os.W_OK | os.X_OK):
+            try:
+                os.chmod(pasta, stat.S_IRWXU)
+            except OSError:
+                pass  # a falha aparece ao apagar
+
+    liberar(caminho)
+    for pasta, pastas, _ in os.walk(caminho):
+        for p in pastas:
+            liberar(os.path.join(pasta, p))
+    for pasta, pastas, nomes in os.walk(caminho, topdown=False):
+        for nome in nomes + [p for p in pastas if os.path.islink(os.path.join(pasta, p))]:
+            um(os.path.join(pasta, nome))
+        try:
+            if not os.listdir(pasta):
+                os.rmdir(pasta)
+        except OSError as e:
+            problemas.append(f"{pasta}: {e.strerror or e}")
+    return liberado, problemas
+
+
+class Projeto:
+    def __init__(self, raiz, perfil, agora=None):
+        self.raiz = os.path.realpath(raiz)
+        self.perfil = perfil
+        self.agora = agora or time.time()
+        cfg = perfil.get("limpeza") or {}
+        self.dias = cfg.get("dias_log", 7)
+        self.descartaveis = [regex_do_padrao(p) for p in cfg.get("descartaveis") or []]
+        self.manter = [regex_do_padrao(p) for p in cfg.get("manter") or []]
+        versionados = _git(self.raiz, "ls-files", "-z")
+        self.tem_git = versionados is not None
+        self.versionados = set()  # arquivos versionados e as pastas que os contêm
+        for v in filter(None, (versionados or "").split("\0")):
+            partes = os.path.normcase(v).replace(os.sep, "/").split("/")
+            self.versionados.update("/".join(partes[:n]) for n in range(1, len(partes) + 1))
+        self.fixos = self._fixos()
+        self.registro = self._ler_registro()
+
+    def _fixos(self):
+        """{caminho relativo: motivo} do que o perfil protege."""
+        obter = lambda campo: perfil_mod.obter(self.perfil, campo)  # noqa: E731
+        itens = [(self.perfil.get("docs", "docs/demandas"), "pasta de especificações"), (REGISTRO, "registro da limpeza"),
+                 (obter("validacao.dados"), "dados de validação"), (obter("validacao.token.arquivo"), "segredo"),
+                 (obter("validacao.token.config"), "segredo"), (obter("validacao.token.script"), "script do projeto")]
+        itens += [(a, "segredo") for a in obter("protecao.segredos.arquivos") or []]
+        itens += [(d, "diretório proibido no perfil") for d in obter("protecao.diretorios_proibidos") or []]
+        fixos = {}
+        for caminho, motivo in itens:
+            if caminho and not caminho.startswith("fluxo:"):
+                rel = os.path.relpath(_real(os.path.join(self.raiz, caminho)), self.raiz).replace(os.sep, "/")
+                fixos[rel] = motivo
+        return fixos
+
+    def abs(self, rel):
+        return os.path.join(self.raiz, *rel.split("/"))
+
+    def relativo(self, caminho):
+        """Caminho relativo com '/', ou None se estiver fora do projeto (inclusive por link nos pais)."""
+        real = _real(os.path.join(self.raiz, caminho))
+        if not _dentro(real, self.raiz):
+            return None
+        return os.path.relpath(real, self.raiz).replace(os.sep, "/")
+
+    # ---------- registro ----------
+
+    def _ler_registro(self):
+        itens = []
+        try:
+            with open(self.abs(REGISTRO), encoding="utf-8") as f:
+                linhas = f.read().splitlines()
+        except OSError:
+            return itens
+        for n, linha in enumerate(linhas, 1):
+            try:
+                item = json.loads(linha)
+                if not isinstance(item["caminho"], str) or not isinstance(item["demanda"], str):
+                    raise ValueError
+                itens.append(item)
+            except (ValueError, KeyError, TypeError):
+                print(f"aviso: {REGISTRO}:{n} ilegível; ignorada.", file=sys.stderr)
+        return itens
+
+    def registrar(self, caminho, demanda, tarefa=None):
+        rel = self.relativo(caminho)
+        if rel is None:
+            raise Erro(f"{caminho}: fora do projeto.")
+        if os.path.lexists(self.abs(rel)):
+            raise Erro(f"{rel}: já existe; só se registra o que ainda vai ser criado.")
+        motivo = self.protecao(rel)
+        if motivo:
+            raise Erro(f"{rel}: protegido ({motivo}).")
+        os.makedirs(self.abs(LOCAL), exist_ok=True)
+        item = {"caminho": rel, "demanda": demanda, "tarefa": tarefa,
+                "data": dt.datetime.fromtimestamp(self.agora).isoformat(timespec="seconds")}
+        with open(self.abs(REGISTRO), "a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(item, ensure_ascii=False) + "\n")
+        self.registro.append(item)
+        return rel
+
+    def _baixar_do_registro(self, apagados):
+        restantes = [i for i in self.registro if i["caminho"] not in apagados]
+        if len(restantes) == len(self.registro):
+            return
+        tmp = self.abs(REGISTRO) + ".tmp"
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            f.writelines(json.dumps(i, ensure_ascii=False) + "\n" for i in restantes)
+        os.replace(tmp, self.abs(REGISTRO))
+        self.registro = restantes
+
+    # ---------- classificação ----------
+
+    def protecao(self, rel):
+        """Motivo para nunca apagar este caminho, ou None. Pasta que contém algo protegido também é protegida."""
+        real = self.relativo(rel)
+        if real is None:
+            return "fora do projeto"
+        if real == ".":
+            return "raiz do projeto"
+        rel = real
+        for fixo, motivo in self.fixos.items():
+            if _sob(rel, fixo) or _sob(fixo, rel):
+                return motivo
+        topo = rel.split("/")[0]
+        if topo in CONFIG_HOST and not (_sob(rel, LOCAL) and rel != LOCAL):
+            return "configuração do host ou do Git"
+        chave = os.path.normcase(rel.replace("/", os.sep)).replace(os.sep, "/")
+        if chave in self.versionados:
+            return "versionado"
+        partes = rel.split("/")
+        if not _sob(rel, TMP):
+            if any(os.path.lexists(self.abs("/".join(partes[:n] + [".git"]))) for n in range(1, len(partes) + 1)):
+                return "dentro de outro repositório"
+            if re.fullmatch(r"\.env(\..+)?", partes[-1]):
+                return "segredo"
+        if any(p.match(rel) for p in self.manter):
+            return "limpeza.manter do perfil"
+        return None
+
+    def protecao_da_arvore(self, rel):
+        """Como protecao(), mas olha também cada arquivo dentro da pasta."""
+        motivo = self.protecao(rel)
+        if motivo or not _eh_pasta(self.abs(rel)):
+            return motivo
+        for _, arq in medir(self.abs(rel))[2]:
+            dentro = os.path.relpath(arq, self.raiz).replace(os.sep, "/")
+            motivo = self.protecao(dentro)
+            if motivo:
+                return f"contém {dentro}: {motivo}"
+        return None
+
+    def _item(self, rel, classe, motivo, medida=None):
+        total, novo, _ = medida or medir(self.abs(rel))
+        return {"caminho": rel, "bytes": total, "dias": max(0, int((self.agora - novo) // DIA)), "classe": classe, "motivo": motivo}
+
+    def _do_fluxo(self):
+        """(rel, demanda, tarefa, motivo) de tudo que o fluxo criou e ainda existe."""
+        for demanda in self._pasta(TMP):
+            base = f"{TMP}/{demanda}"
+            if not _eh_pasta(self.abs(base)):
+                yield base, None, None, "pasta de temporários"
+                continue
+            for tarefa in self._pasta(base):
+                yield f"{base}/{tarefa}", demanda, tarefa, "pasta de temporários"
+        for i in self.registro:
+            if os.path.lexists(self.abs(i["caminho"])):
+                yield i["caminho"], i["demanda"], i.get("tarefa"), "registrado pelo fluxo"
+
+    def _pasta(self, rel):
+        return sorted(os.listdir(self.abs(rel))) if _eh_pasta(self.abs(rel)) and self.relativo(rel) == rel else []
+
+    def itens(self, demanda=None, tarefa=None):
+        saida, vistos = [], set()
+
+        def incluir(rel, classe, motivo, medida=None):
+            if rel not in vistos:
+                vistos.add(rel)
+                saida.append(self._item(rel, classe, motivo, medida))
+
+        for rel, dem, tar, motivo in self._do_fluxo():
+            desta = demanda is not None and dem == demanda and (tarefa is None or tar == tarefa)
+            if self.protecao(rel) or (tarefa and not desta):
+                continue
+            medida = medir(self.abs(rel))
+            if desta or self.agora - medida[1] >= self.dias * DIA:
+                incluir(rel, "descartavel", motivo, medida)
+            else:
+                incluir(rel, "duvida", f"{motivo}, de outra demanda, com menos de {self.dias} dias", medida)
+        if tarefa:
+            return saida
+
+        log = self.relativo(perfil_mod.obter(self.perfil, "servico.log", LOCAL + "/servico.log"))
+        if log and os.path.isfile(self.abs(log)) and not self.protecao(log):
+            medida = medir(self.abs(log))
+            if self.agora - medida[1] >= self.dias * DIA:
+                incluir(log, "descartavel", "log de execução anterior", medida)
+            else:
+                incluir(log, "duvida", f"log do serviço com menos de {self.dias} dias", medida)
+
+        if self.tem_git and self.descartaveis:
+            for rel in filter(None, (_git(self.raiz, "ls-files", "-o", "-z") or "").split("\0")):
+                if not rel.endswith("/") and any(p.match(rel) for p in self.descartaveis) and not self.protecao(rel):
+                    if os.path.lexists(self.abs(rel)):
+                        incluir(rel, "descartavel", "limpeza.descartaveis do perfil")
+
+        desconhecidos = [f"{LOCAL}/{n}" for n in self._pasta(LOCAL)]
+        if self.tem_git:
+            nao_versionados = _git(self.raiz, "ls-files", "-o", "--exclude-standard", "--directory", "-z") or ""
+            desconhecidos += [r.rstrip("/") for r in nao_versionados.split("\0") if r]
+        while desconhecidos:
+            rel = desconhecidos.pop(0)
+            if _sob(rel, TMP) or rel in vistos or not os.path.lexists(self.abs(rel)) or self.protecao(rel):
+                continue
+            if any(_sob(v, rel) for v in vistos):  # parte da pasta já foi classificada: olhar item a item
+                desconhecidos += [f"{rel}/{n}" for n in self._pasta(rel)]
+            else:
+                incluir(rel, "duvida", "origem desconhecida")
+        return saida
+
+    def recusar_aprovado(self, caminho):
+        """(rel, None) se o caminho aprovado pode sair; (texto, motivo) se não."""
+        rel = self.relativo(caminho)
+        if rel is None:
+            return caminho, "fora do projeto"
+        if not os.path.lexists(self.abs(rel)):
+            return rel, "não existe"
+        if not self.tem_git and not (_sob(rel, LOCAL) or any(_sob(rel, i["caminho"]) for i in self.registro)):
+            return rel, "projeto sem Git: não dá para saber o que é versionado"
+        return rel, self.protecao_da_arvore(rel)
+
+    def remover(self, rel):
+        def manter(arq):
+            return self.protecao(os.path.relpath(arq, self.raiz).replace(os.sep, "/"))
+        liberado, problemas = apagar(self.abs(rel), manter)
+        if not os.path.lexists(self.abs(rel)):
+            self._baixar_do_registro({rel})
+        return liberado, problemas
+
+
+# ---------- saída ----------
+
+def imprimir(itens):
+    rotulos = (("descartavel", "Descartáveis (aplicar apaga)"), ("duvida", "Em dúvida (só com aprovação)"),
+               ("protegido", "Mantidos"))
+    for classe, rotulo in rotulos:
+        grupo = sorted((i for i in itens if i["classe"] == classe), key=lambda i: -i["bytes"])
+        if not grupo:
+            continue
+        print(f"{rotulo}: {len(grupo)}, {tamanho(sum(i['bytes'] for i in grupo))}")
+        for i in grupo:
+            print(f"  {i['caminho']}  {tamanho(i['bytes'])}, {i['dias']} dia(s), {i['motivo']}")
+            for detalhe in i.get("detalhes", []):
+                print(f"      {detalhe}")
+    if not itens:
+        print("nada a limpar")
+
+
+def aplicar(projeto, demanda=None, tarefa=None, aprovados=()):
+    """→ (bytes liberados, [apagados], [problemas])."""
+    liberado, apagados, problemas = 0, [], []
+    alvos = [i["caminho"] for i in projeto.itens(demanda, tarefa) if i["classe"] == "descartavel"]
+    for caminho in aprovados:
+        rel, motivo = projeto.recusar_aprovado(caminho)
+        if motivo:
+            problemas.append(f"{rel}: recusado ({motivo})")
+        elif rel not in alvos:
+            alvos.append(rel)
+    for rel in alvos:
+        if not os.path.lexists(projeto.abs(rel)):
+            continue  # já saiu junto com uma pasta
+        n, falhas = projeto.remover(rel)
+        liberado += n
+        problemas += falhas
+        if not os.path.lexists(projeto.abs(rel)):
+            apagados.append(rel)
+    return liberado, apagados, problemas
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="acao", required=True)
+    for nome in ("listar", "aplicar", "registrar"):
+        p = sub.add_parser(nome)
+        p.add_argument("--demanda", required=nome == "registrar")
+        p.add_argument("--tarefa")
+        if nome == "registrar":
+            p.add_argument("caminho")
+    sub.choices["listar"].add_argument("--json", action="store_true")
+    sub.choices["aplicar"].add_argument("--aprovar", action="append", default=[], metavar="CAMINHO")
+    a = ap.parse_args(argv)
+    if a.tarefa and not a.demanda:
+        ap.error("--tarefa exige --demanda")
+    try:
+        raiz, perfil = perfil_mod.carregar()
+        if not raiz:
+            raise Erro("sem .claude/projeto.json a partir deste diretório.")
+        invalidos = [m for n, m in perfil_mod.validar(perfil) if n == "erro"]
+        if invalidos:
+            raise Erro("perfil inválido: " + " ".join(invalidos))
+        projeto = Projeto(raiz, perfil)
+        if a.acao == "registrar":
+            print("registrado:", projeto.registrar(a.caminho, a.demanda, a.tarefa))
+            return 0
+        if a.acao == "listar":
+            itens = projeto.itens(a.demanda, a.tarefa)
+            if a.json:
+                print(json.dumps(itens, ensure_ascii=False, indent=2))
+            else:
+                imprimir(itens)
+            return 0
+        liberado, apagados, problemas = aplicar(projeto, a.demanda, a.tarefa, a.aprovar)
+    except (Erro, ValueError) as e:
+        print(f"erro: {e}", file=sys.stderr)
+        return 2
+    for c in apagados:
+        print("apagado:", c)
+    print(f"{len(apagados)} item(ns), {tamanho(liberado)} liberados")
+    for p in problemas:
+        print("não apagado:", p, file=sys.stderr)
+    return 1 if problemas else 0
+
+
+if __name__ == "__main__":
+    for fluxo in (sys.stdout, sys.stderr):
+        fluxo.reconfigure(encoding="utf-8", errors="backslashreplace")
+    sys.exit(main())
